@@ -7,16 +7,20 @@
  *
  * Ablauf pro Request:
  *   1. User-JWT prüfen (401 ohne Login, 403 bei gesperrtem Account).
- *   2. public.ai_quota_status(user) → 403 'blocked' / 429 'daily_limit' |
- *      'monthly_limit' | 'monthly_cost_cap' (Limits steuerbar im Admin-Panel,
- *      siehe Migration 20261017130000_ai_usage_limits.sql).
+ *   2. public.ai_quota_status(user, feature) → 403 'blocked' / 429
+ *      'daily_limit' | 'monthly_limit' | 'monthly_cost_cap' |
+ *      'feature_daily_limit' | 'feature_monthly_limit'. Die globalen Limits
+ *      (20261017130000_ai_usage_limits.sql) greifen zuerst, danach das
+ *      Kontingent der Funktionsgruppe scan / training_plan / meal_plan
+ *      (20261118220000_ai_feature_quotas.sql). Alles im Admin-Panel steuerbar.
  *   3. Gemini aufrufen, Ergebnis + Tokens + Kosten in ai_logs schreiben.
  *
  * Body:
  *   { action?: 'generate', parts: GeminiPart[], feature?: string }
  *     → { ok: true, text, usage }
- *   { action: 'quota' }
- *     → { ok: true, quota }   (aktueller Verbrauch + Limits, z. B. für die UI)
+ *   { action: 'quota', feature?: string }
+ *     → { ok: true, quota }   (Verbrauch + Limits inkl. feature_remaining,
+ *                              z. B. für „3 von 4 Speiseplänen" in der UI)
  *
  * Secrets: GEMINI_API_KEY (Pflicht), GEMINI_MODEL (optional,
  * Default gemini-2.5-flash). SUPABASE_URL / SUPABASE_ANON_KEY /
@@ -47,6 +51,8 @@ const LIMIT_MESSAGES: Record<string, string> = {
   daily_limit: 'Tageslimit für KI-Anfragen erreicht.',
   monthly_limit: 'Monatslimit für KI-Anfragen erreicht.',
   monthly_cost_cap: 'Monatliches KI-Kostenlimit erreicht.',
+  feature_daily_limit: 'Tageskontingent für diese Funktion erreicht.',
+  feature_monthly_limit: 'Monatskontingent für diese Funktion erreicht.',
 };
 
 Deno.serve(async (req) => {
@@ -78,9 +84,17 @@ Deno.serve(async (req) => {
 
   const admin = createClient(supabaseUrl, serviceKey);
 
+  // Die Funktion muss VOR der Limit-Prüfung bekannt sein: ai_quota_status
+  // rechnet das Kontingent der jeweiligen Gruppe (scan / training_plan /
+  // meal_plan) mit ein.
+  const feature = sanitizeFeature(body.feature);
+
   // 2) Limits prüfen — schlägt die Prüfung fehl, wird abgelehnt (fail closed),
   //    damit ein DB-Problem nie zu unbegrenzten Kosten führt.
-  const { data: quota, error: quotaErr } = await admin.rpc('ai_quota_status', { p_user_id: user.id });
+  const { data: quota, error: quotaErr } = await admin.rpc('ai_quota_status', {
+    p_user_id: user.id,
+    p_feature: feature,
+  });
   if (quotaErr || !quota) {
     console.error('[ai-proxy] Quota-Check fehlgeschlagen:', quotaErr);
     return json({ error: 'Limit-Prüfung fehlgeschlagen, bitte später erneut versuchen.' }, 503);
@@ -102,7 +116,6 @@ Deno.serve(async (req) => {
 
   const validated = validateParts(body.parts);
   if ('error' in validated) return json({ error: validated.error }, 400);
-  const feature = sanitizeFeature(body.feature);
 
   // 3) Gemini aufrufen + loggen
   let usage: UsageMetadata | null = null;

@@ -88,6 +88,57 @@ export class GeminiCostLimitError extends Error {
   }
 }
 
+/** Kontingent-Gruppen aus public.ai_group_limits. */
+export type AiQuotaGroup = "scan" | "training_plan" | "meal_plan";
+
+const QUOTA_GROUP_LABELS: Record<AiQuotaGroup, { singular: string; plural: string }> = {
+  scan: { singular: "Mahlzeiten-Scan", plural: "Mahlzeiten-Scans" },
+  training_plan: { singular: "Trainingsplan", plural: "Trainingspläne" },
+  meal_plan: { singular: "Speiseplan", plural: "Speisepläne" },
+};
+
+/**
+ * Wird geworfen, wenn das Kontingent EINER Funktion erschöpft ist (z. B. 4
+ * Speisepläne im Monat), während andere KI-Funktionen weiter nutzbar sind.
+ *
+ * `tier` entscheidet über die Reaktion: Free-User sehen die Paywall
+ * (lib/premiumGate.ts), Premium-Abonnenten nur diese Meldung — ihnen eine
+ * Paywall zu zeigen, wäre sinnlos.
+ */
+export class GeminiFeatureLimitError extends Error {
+  readonly group: AiQuotaGroup | null;
+  readonly limit: number | null;
+  readonly tier: "free" | "premium";
+  readonly period: "day" | "month";
+
+  constructor(opts: {
+    group?: AiQuotaGroup | null;
+    limit?: number | null;
+    tier?: "free" | "premium";
+    period: "day" | "month";
+  }) {
+    const group = opts.group ?? null;
+    const limit = opts.limit ?? null;
+    const label = group ? QUOTA_GROUP_LABELS[group] : null;
+    const period = opts.period === "day" ? "heute" : "diesen Monat";
+    const reset =
+      opts.period === "day"
+        ? "Morgen hast du wieder neue."
+        : "Zu Monatsbeginn hast du wieder neue.";
+
+    super(
+      label && limit != null
+        ? `Du hast ${period} alle ${limit} ${limit === 1 ? label.singular : label.plural} verbraucht. ${reset}`
+        : `Du hast dein Kontingent für diese Funktion ${period} verbraucht. ${reset}`,
+    );
+    this.name = "GeminiFeatureLimitError";
+    this.group = group;
+    this.limit = limit;
+    this.tier = opts.tier ?? "free";
+    this.period = opts.period;
+  }
+}
+
 /** Wird geworfen, wenn der Zugang zu den KI-Funktionen im Admin-Panel gesperrt wurde. */
 export class GeminiAccessBlockedError extends Error {
   constructor() {
@@ -119,7 +170,14 @@ export type AiFeature =
 interface ProxyErrorBody {
   error?: string;
   code?: string;
-  quota?: { daily_limit?: number | null; monthly_limit?: number | null };
+  quota?: {
+    daily_limit?: number | null;
+    monthly_limit?: number | null;
+    tier?: "free" | "premium";
+    feature_group?: AiQuotaGroup | null;
+    feature_daily_limit?: number | null;
+    feature_monthly_limit?: number | null;
+  };
 }
 
 function toLimitError(body: ProxyErrorBody): Error | null {
@@ -130,6 +188,20 @@ function toLimitError(body: ProxyErrorBody): Error | null {
       return new GeminiMonthlyLimitError(body.quota?.monthly_limit);
     case "monthly_cost_cap":
       return new GeminiCostLimitError();
+    case "feature_daily_limit":
+      return new GeminiFeatureLimitError({
+        group: body.quota?.feature_group,
+        limit: body.quota?.feature_daily_limit,
+        tier: body.quota?.tier,
+        period: "day",
+      });
+    case "feature_monthly_limit":
+      return new GeminiFeatureLimitError({
+        group: body.quota?.feature_group,
+        limit: body.quota?.feature_monthly_limit,
+        tier: body.quota?.tier,
+        period: "month",
+      });
     case "blocked":
       return new GeminiAccessBlockedError();
     default:
