@@ -10,6 +10,12 @@ export default defineMessages(
     subtitle: 'Das hat sich mit diesem Update geändert:',
     button: "Los geht's",
     releases: {
+      r2026_11_18: {
+        deleteAccount: {
+          title: 'Konto löschen & Datenschutz',
+          text: 'Im Profil kannst du dein Konto jetzt selbst löschen – mit allen Daten, sofort und endgültig. Unter „Rechtliches“ steht neu die vollständige Datenschutzerklärung.',
+        },
+      },
       r2026_11_15: {
         trainingMethods: {
           title: 'Trainingsmethode frei wählbar',
@@ -71,6 +77,12 @@ export default defineMessages(
     subtitle: 'This update brings:',
     button: "Let's go",
     releases: {
+      r2026_11_18: {
+        deleteAccount: {
+          title: 'Delete account & privacy',
+          text: 'You can now delete your account yourself in your profile – with all data, immediately and permanently. “Legal” now also contains the full privacy policy.',
+        },
+      },
       r2026_11_15: {
         trainingMethods: {
           title: 'Pick your training method',

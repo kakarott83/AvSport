@@ -50,6 +50,9 @@ export default defineMessages(
       failed: 'Senden fehlgeschlagen.',
       tooMany: 'Du hast gerade schon mehrmals Feedback geschickt. Bitte versuch es in einer Stunde noch einmal.',
     },
+    account: {
+      deleteFailed: 'Löschen fehlgeschlagen. Bitte versuch es später noch einmal.',
+    },
     socialAuth: {
       googleStartFailed: 'Google-Login konnte nicht gestartet werden.',
       googleNoCode: 'Google hat keinen Anmelde-Code zurückgegeben.',
@@ -105,6 +108,9 @@ export default defineMessages(
       network: 'Sending failed. Please check your internet connection.',
       failed: 'Sending failed.',
       tooMany: 'You’ve already sent feedback several times. Please try again in an hour.',
+    },
+    account: {
+      deleteFailed: 'Deletion failed. Please try again later.',
     },
     socialAuth: {
       googleStartFailed: 'Google sign-in could not be started.',

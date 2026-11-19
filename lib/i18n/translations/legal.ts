@@ -11,6 +11,61 @@ export default defineMessages(
       contactDetails: 'E-Mail: [kontakt@example.com]\nTelefon: [optional]',
       responsible: 'Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV: [Name, Anschrift].',
     },
+    privacy: {
+      title: 'Datenschutzerklärung',
+      intro:
+        'Diese Erklärung beschreibt, welche Daten AvoraSport verarbeitet, zu welchem Zweck und auf welcher Rechtsgrundlage.',
+      controllerTitle: '1. Verantwortlicher',
+      controller:
+        'Verantwortlich für die Verarbeitung ist der oben im Impressum genannte Anbieter. Für Fragen zum Datenschutz nutze die dort angegebene E-Mail-Adresse.',
+      dataTitle: '2. Welche Daten verarbeitet werden',
+      dataAccount:
+        'Konto: E-Mail-Adresse und Passwort (nur als Hashwert gespeichert). Bei der Anmeldung über Apple oder Google erhalten wir von dort deine E-Mail- bzw. Weiterleitungsadresse, kein Passwort.',
+      dataProfile:
+        'Profil und Ziele: Anzeigename, Geschlecht, Geburtsdatum, Größe, Gewicht, Fitnesslevel, Aktivitätsniveau, Trainings-, Kalorien- und Wasserziele, Erinnerungs-Einstellungen, Sprache, Premium-Status.',
+      dataContent:
+        'Inhalte, die du erfasst: Trainingspläne und absolvierte Workouts, Mahlzeiten mit Nährwerten, Wasseraufnahme, Körperwerte, Speisepläne, Zyklus-Einträge und Ovulationstests, Reaktionen auf Tipps.',
+      dataHealth:
+        'Daten aus Apple Health bzw. Health Connect: Schritte, Aktivitätskalorien und – nur wenn du es erlaubst – Perioden- und Ovulationstest-Daten. Die App liest diese Daten nur, sie schreibt nichts zurück. Importierte Werte werden in deinem Konto gespeichert.',
+      dataPhotos:
+        'Fotos vom Essen: Das Bild wird zur Erkennung über unseren Server an den KI-Dienst übertragen und dort nicht dauerhaft gespeichert. In deinem Konto landet nur das Ergebnis (Bezeichnung und Nährwerte), nicht das Foto.',
+      dataTech:
+        'Technische Daten: Zeitpunkte deiner Einträge, bei Feedback zusätzlich App-Version und Plattform, sowie Protokolle zu KI-Anfragen (Modell, Umfang, Kosten, Status) für Abrechnung, Limits und Missbrauchsvermeidung.',
+      purposeTitle: '3. Zwecke',
+      purpose:
+        'Die Daten werden verarbeitet, um dein Konto zu führen, die Funktionen der App bereitzustellen (Trainings- und Speisepläne, Ernährungs- und Wasser-Tracking, Körperwerte, Zykluskalender, Erinnerungen, Tipps), KI-Inhalte zu erzeugen, das Abo zu prüfen, Support zu leisten sowie Sicherheit und Stabilität zu gewährleisten.',
+      legalBasisTitle: '4. Rechtsgrundlagen',
+      legalBasis:
+        'Art. 6 Abs. 1 lit. b DSGVO (Erfüllung des Nutzungsvertrags) für Konto und App-Funktionen; Art. 9 Abs. 2 lit. a DSGVO (ausdrückliche Einwilligung) für Gesundheits- und Zyklusdaten; Art. 6 Abs. 1 lit. a DSGVO (Einwilligung) für optionale Erinnerungen; Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse) für Sicherheit, Limits und Missbrauchsvermeidung.',
+      healthTitle: '5. Gesundheits- und Zyklusdaten',
+      health:
+        'Zyklusdaten sowie Werte aus Apple Health bzw. Health Connect sind besondere Kategorien personenbezogener Daten. Sie werden nur verarbeitet, wenn du das Zyklus-Tracking oder den Health-Zugriff aktivierst – darin liegt deine ausdrückliche Einwilligung. Du kannst sie jederzeit widerrufen, indem du die Funktion im Profil ausschaltest, die Berechtigung in den Systemeinstellungen entziehst oder dein Konto löschst; der Widerruf wirkt für die Zukunft. Diese Daten werden nicht für Werbung genutzt und nicht verkauft.',
+      aiTitle: '6. KI-Funktionen',
+      ai:
+        'Foto-Erkennung, Trainings- und Speisepläne sowie Übungsbeschreibungen werden von der Gemini-API von Google erzeugt. Die Anfragen laufen über unsere eigene Serverfunktion; übertragen werden nur die für die Anfrage nötigen Angaben (z. B. Foto oder Beschreibung, Ziel, Fitnesslevel, Dauer) – nicht dein Name und nicht deine E-Mail-Adresse.',
+      recipientsTitle: '7. Empfänger',
+      recipients:
+        '• Supabase – Hosting von Datenbank, Anmeldung und Serverfunktionen (Serverstandort Irland, EU)\n• Google – Gemini-API für die KI-Funktionen\n• USDA FoodData Central – Suche in der Lebensmitteldatenbank (übertragen wird nur der Suchbegriff)\n• RevenueCat – Abwicklung und Prüfung der Abonnements\n• Apple bzw. Google Play – Abrechnung des Abos; Zahlungsdaten erhalten wir nicht\n• Strato – Versand deiner Feedback-Nachricht an unser Support-Postfach',
+      thirdCountryTitle: '8. Übermittlung in Drittländer',
+      thirdCountry:
+        'Datenbank und Anmeldung liegen in der EU (Irland). Google, RevenueCat und USDA FoodData Central sitzen in den USA; die Übermittlung erfolgt auf Grundlage von EU-Standardvertragsklauseln bzw. eines Angemessenheitsbeschlusses (EU-US Data Privacy Framework).',
+      trackingTitle: '9. Kein Tracking, keine Werbung',
+      tracking:
+        'Die App enthält keine Werbe-, Analyse- oder Tracking-Bibliotheken und erstellt keine Profile zu Werbezwecken. Erinnerungen werden lokal auf deinem Gerät geplant – es gibt keine Push-Nachrichten von unseren Servern und keine Geräte-Push-Token.',
+      retentionTitle: '10. Speicherdauer',
+      retention:
+        'Deine Inhalte bleiben gespeichert, solange dein Konto besteht. Mit der Löschung des Kontos werden Profil, Trainings-, Ernährungs-, Körper- und Zyklusdaten sowie Speisepläne gelöscht. Feedback-Nachrichten und Kosten-/Abrechnungsprotokolle bleiben ohne Bezug zu deinem Konto (anonymisiert) erhalten.',
+      deletionTitle: '11. Konto löschen',
+      deletion:
+        'Du kannst dein Konto jederzeit selbst löschen: „Profil → Konto löschen". Die Löschung erfolgt sofort und ist nicht rückholbar. Ein laufendes Abo musst du zusätzlich in den Abo-Einstellungen von Apple bzw. Google Play kündigen.',
+      rightsTitle: '12. Deine Rechte',
+      rights:
+        'Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21 DSGVO) sowie das Recht, eine erteilte Einwilligung jederzeit zu widerrufen. Wende dich dazu an die im Impressum genannte Adresse. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren.',
+      ageTitle: '13. Alter',
+      age:
+        'Die App ist für Personen ab 16 Jahren gedacht. Jüngere sollten sie nur mit Einwilligung der Erziehungsberechtigten nutzen.',
+      asOf: 'Stand: November 2026',
+    },
     terms: {
       title: 'Nutzungsbedingungen (AGB)',
       calculatedTitle: '1. Errechnete Werte',
@@ -60,6 +115,61 @@ export default defineMessages(
       contact: 'Contact:',
       contactDetails: 'Email: [kontakt@example.com]\nPhone: [optional]',
       responsible: 'Responsible for content pursuant to § 18 (2) MStV: [Name, address].',
+    },
+    privacy: {
+      title: 'Privacy policy',
+      intro:
+        'This policy describes which data AvoraSport processes, for what purpose and on what legal basis.',
+      controllerTitle: '1. Controller',
+      controller:
+        'The controller is the provider named in the imprint above. For privacy questions, please use the email address given there.',
+      dataTitle: '2. Data we process',
+      dataAccount:
+        'Account: email address and password (stored only as a hash). If you sign in with Apple or Google, we receive your email or relay address from them – never a password.',
+      dataProfile:
+        'Profile and goals: display name, gender, date of birth, height, weight, fitness level, activity level, training, calorie and water goals, reminder settings, language, premium status.',
+      dataContent:
+        'Content you enter: training plans and completed workouts, meals with nutrition values, water intake, body measurements, meal plans, cycle entries and ovulation tests, reactions to tips.',
+      dataHealth:
+        'Data from Apple Health or Health Connect: steps, active calories and – only if you allow it – period and ovulation test data. The app only reads this data and never writes back. Imported values are stored in your account.',
+      dataPhotos:
+        'Food photos: the image is sent through our server to the AI service for recognition and is not stored there permanently. Only the result (name and nutrition values) is saved in your account, not the photo.',
+      dataTech:
+        'Technical data: timestamps of your entries, additionally app version and platform when you send feedback, and logs of AI requests (model, size, cost, status) for billing, limits and abuse prevention.',
+      purposeTitle: '3. Purposes',
+      purpose:
+        'We process the data to run your account, provide the app’s features (training and meal plans, nutrition and water tracking, body measurements, cycle calendar, reminders, tips), generate AI content, verify your subscription, provide support and ensure security and stability.',
+      legalBasisTitle: '4. Legal bases',
+      legalBasis:
+        'Art. 6(1)(b) GDPR (performance of the contract) for your account and the app’s features; Art. 9(2)(a) GDPR (explicit consent) for health and cycle data; Art. 6(1)(a) GDPR (consent) for optional reminders; Art. 6(1)(f) GDPR (legitimate interest) for security, limits and abuse prevention.',
+      healthTitle: '5. Health and cycle data',
+      health:
+        'Cycle data and values from Apple Health or Health Connect are special categories of personal data. They are only processed if you enable cycle tracking or health access – this constitutes your explicit consent. You can withdraw it at any time by turning the feature off in your profile, revoking the permission in your system settings or deleting your account; withdrawal takes effect for the future. This data is never used for advertising and never sold.',
+      aiTitle: '6. AI features',
+      ai:
+        'Photo recognition, training and meal plans and exercise descriptions are generated by Google’s Gemini API. Requests run through our own server function; only the data needed for the request is transmitted (e.g. photo or description, goal, fitness level, duration) – not your name and not your email address.',
+      recipientsTitle: '7. Recipients',
+      recipients:
+        '• Supabase – hosting of database, authentication and server functions (servers in Ireland, EU)\n• Google – Gemini API for the AI features\n• USDA FoodData Central – food database search (only the search term is transmitted)\n• RevenueCat – processing and verification of subscriptions\n• Apple or Google Play – subscription billing; we do not receive payment data\n• Strato – delivery of your feedback message to our support mailbox',
+      thirdCountryTitle: '8. Transfers to third countries',
+      thirdCountry:
+        'Database and authentication are located in the EU (Ireland). Google, RevenueCat and USDA FoodData Central are based in the USA; transfers are based on EU standard contractual clauses or an adequacy decision (EU-US Data Privacy Framework).',
+      trackingTitle: '9. No tracking, no advertising',
+      tracking:
+        'The app contains no advertising, analytics or tracking libraries and does not build profiles for advertising purposes. Reminders are scheduled locally on your device – there are no push messages from our servers and no device push tokens.',
+      retentionTitle: '10. Retention',
+      retention:
+        'Your content is stored as long as your account exists. When you delete your account, your profile, training, nutrition, body and cycle data and meal plans are deleted. Feedback messages and cost/billing logs are kept without any link to your account (anonymised).',
+      deletionTitle: '11. Deleting your account',
+      deletion:
+        'You can delete your account yourself at any time: “Profile → Delete account”. Deletion happens immediately and cannot be undone. An active subscription must additionally be cancelled in your Apple or Google Play subscription settings.',
+      rightsTitle: '12. Your rights',
+      rights:
+        'You have the right of access (Art. 15), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and objection (Art. 21 GDPR), as well as the right to withdraw consent at any time. Please contact the address given in the imprint. You may also lodge a complaint with a data protection supervisory authority.',
+      ageTitle: '13. Age',
+      age:
+        'The app is intended for people aged 16 and over. Younger users should only use it with the consent of a parent or guardian.',
+      asOf: 'As of: November 2026',
     },
     terms: {
       title: 'Terms of use',

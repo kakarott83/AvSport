@@ -30,6 +30,7 @@ import {
   CALORIE_GOAL_TYPES,
   CalorieGoalType,
 } from '@/hooks/useCalorieGoal';
+import { deleteAccount } from '@/lib/account';
 import { clearCredentials } from '@/lib/credentialStore';
 import { checkAvailability, checkGoogleFitConnected, HealthManager, openHealthConnectSettings, requestPermissions } from '@/lib/healthManager';
 import { syncHealthToSupabase } from '@/lib/healthSync';
@@ -128,6 +129,7 @@ export default function ProfileScreen() {
   const [isNativeReady, setIsNativeReady] = useState(HealthManager.isNativeReady());
   const { isPremium, planLabel, refresh: refreshPremium } = usePremium();
   const [restoring, setRestoring] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const cycleDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -464,6 +466,45 @@ export default function ProfileScreen() {
   async function handleLogout() {
     await clearCredentials();
     await supabase.auth.signOut();
+  }
+
+  /**
+   * Konto löschen — zwei Rückfragen, weil es nicht rückholbar ist. Nach dem
+   * Löschen ist die Session weg, `app/(app)/_layout.tsx` leitet zum Login.
+   */
+  function handleDeleteAccount() {
+    if (deleting) return;
+    Alert.alert(
+      t('profile.deleteAccount.title'),
+      t('profile.deleteAccount.body'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('profile.deleteAccount.continue'),
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert(
+              t('profile.deleteAccount.confirmTitle'),
+              t('profile.deleteAccount.confirmBody'),
+              [
+                { text: t('common.cancel'), style: 'cancel' },
+                {
+                  text: t('profile.deleteAccount.confirmAction'),
+                  style: 'destructive',
+                  onPress: runDeleteAccount,
+                },
+              ],
+            ),
+        },
+      ],
+    );
+  }
+
+  async function runDeleteAccount() {
+    setDeleting(true);
+    const result = await deleteAccount();
+    setDeleting(false);
+    if (!result.ok) setError(result.message);
   }
 
   function manageSubscription() {
@@ -1059,6 +1100,21 @@ export default function ProfileScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity
+          style={styles.deleteBtn}
+          onPress={handleDeleteAccount}
+          disabled={deleting}
+          activeOpacity={0.7}>
+          {deleting ? (
+            <ActivityIndicator size="small" color="#E53935" />
+          ) : (
+            <MaterialIcons name="delete-forever" size={16} color="#E53935" />
+          )}
+          <Text style={styles.deleteBtnText}>
+            {deleting ? t('profile.deleteAccount.running') : t('profile.deleteAccount.action')}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
           style={styles.legalLink}
           onPress={() => router.push('/legal')}
           activeOpacity={0.7}>
@@ -1183,6 +1239,8 @@ const styles = StyleSheet.create({
 
   logoutBtn:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 20, padding: 12 },
   logoutBtnText: { color: '#666', fontSize: 13 },
+  deleteBtn:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 4, padding: 12 },
+  deleteBtnText: { color: '#E53935', fontSize: 13 },
   legalLink:     { alignItems: 'center', paddingVertical: 8 },
   legalLinkText: { color: '#555', fontSize: 12, textDecorationLine: 'underline' },
   menuRow: {

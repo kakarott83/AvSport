@@ -145,7 +145,18 @@ export default defineMessages(
       features: 'Funktionen & Tipps',
       feedback: 'Feedback geben',
       logout: 'Abmelden',
-      legal: 'Rechtliches & Impressum',
+      legal: 'Rechtliches, Datenschutz & Impressum',
+    },
+    deleteAccount: {
+      action: 'Konto löschen',
+      running: 'Konto wird gelöscht …',
+      title: 'Konto löschen?',
+      body:
+        'Dein Konto und alle Daten werden gelöscht: Profil, Trainingspläne und Workouts, Ernährungs- und Wassereinträge, Körperwerte, Zyklusdaten und Speisepläne. Das lässt sich nicht rückgängig machen.\n\nEin laufendes Abo wird dadurch nicht gekündigt – das machst du in den Abo-Einstellungen des App Stores bzw. von Google Play.',
+      continue: 'Weiter',
+      confirmTitle: 'Wirklich endgültig löschen?',
+      confirmBody: 'Letzte Sicherheitsfrage: Nach dem Löschen sind deine Daten nicht wiederherstellbar.',
+      confirmAction: 'Endgültig löschen',
     },
   },
   {
@@ -289,7 +300,18 @@ export default defineMessages(
       features: 'Features & tips',
       feedback: 'Give feedback',
       logout: 'Log out',
-      legal: 'Legal & imprint',
+      legal: 'Legal, privacy & imprint',
+    },
+    deleteAccount: {
+      action: 'Delete account',
+      running: 'Deleting account …',
+      title: 'Delete account?',
+      body:
+        'Your account and all data will be deleted: profile, training plans and workouts, nutrition and water entries, body measurements, cycle data and meal plans. This cannot be undone.\n\nAn active subscription is not cancelled by this – cancel it in your App Store or Google Play subscription settings.',
+      continue: 'Continue',
+      confirmTitle: 'Delete permanently?',
+      confirmBody: 'Last check: after deletion your data cannot be restored.',
+      confirmAction: 'Delete permanently',
     },
   },
 );
