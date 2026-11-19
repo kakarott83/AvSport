@@ -1,117 +1,145 @@
 # Go-Live-Checkliste AvoraSport
 
-Stand: 18.10.2026. Alles, was vor dem öffentlichen Store-Release eingeschaltet,
-umgestellt oder geprüft werden muss. 🔴 = blockiert den Release, 🟡 = sollte vorher
+Stand: 18.11.2026 (gegen die Live-Datenbank und die EAS-/Supabase-Konfiguration
+geprüft, nicht geschätzt). 🔴 = blockiert den Release, 🟡 = sollte vorher
 erledigt sein, ⚪ = empfohlen.
 
-## 1. App-Code umstellen
+## 1. App-Code
 
-- [ ] 🔴 **Feedback-Button ausschalten** – `lib/feedback.ts` → `FEEDBACK_BUTTON_ENABLED = false`
-  („Profil → Feedback geben“ bleibt erhalten).
-- [ ] 🔴 **Debug-Button im Login entfernen** – „Session prüfen“ (`debugSession` in
-  `app/(auth)/login.tsx`) ist nur für die Entwicklung gedacht.
-- [ ] 🟡 **E-Mail-Bestätigung ausliefern** – Branch `feat/email-confirmation` (Code-Eingabe
-  nach der Registrierung) committen, nach `main` bringen, Builds verteilen. Erst danach
-  „Confirm email“ in Supabase einschalten (siehe 2.).
-- [ ] 🟡 **Android-Berechtigungen ausmisten** – `app.json` → `android.permissions` enthält
-  `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` und `RECORD_AUDIO`, die die App nicht
-  nutzt. Google Play fragt nach jeder Berechtigung; unnötige führen zu Rückfragen.
+- [x] Feedback-Button (schwebend) aus – `lib/feedback.ts` → `FEEDBACK_BUTTON_ENABLED = false`.
+  „Profil → Feedback geben“ bleibt erhalten.
+- [x] Debug-Button „Session prüfen“ aus dem Login entfernt (inkl. `debugSession`,
+  Styles, i18n-Keys und dem `console.log` mit der E-Mail-Adresse).
+- [x] E-Mail-Bestätigung per Code ist in `main` (Commit `0a2beab`).
+- [x] Android-Berechtigungen ausgemistet – `READ_EXTERNAL_STORAGE`,
+  `WRITE_EXTERNAL_STORAGE` und `RECORD_AUDIO` aus `android.permissions` entfernt
+  **und** unter `android.blockedPermissions` gesperrt (sie werden sonst von Expo
+  bzw. `expo-camera` wieder in den Manifest gemerged). `android.versionCode`
+  entfernt (wird wegen `appVersionSource: remote` ignoriert).
+- [x] **Konto löschen** in der App – `Profil → Konto löschen` mit zwei Rückfragen
+  (`lib/account.ts`, Edge Function `delete-account`). Pflicht nach
+  Apple-Review-Richtlinie 5.1.1(v); vorher gab es die Funktion gar nicht.
+- [ ] 🟡 Nach dem Android-Build prüfen, dass die drei gesperrten Berechtigungen
+  wirklich nicht im AAB stehen (`expo config --type introspect` zeigt den
+  Plugin-Input, nicht das fertige Manifest).
 
 ## 2. Supabase (Projekt `assmvtdzjegddyqqaacx`)
 
-- [x] Custom SMTP über Strato (`smtp.strato.de:465`) – eingerichtet 18.10.2026.
+- [x] Custom SMTP über Strato (`smtp.strato.de:465`).
 - [x] Vorlage „Reset Password“ mit `{{ .Token }}`.
+- [x] Fremdschlüssel für die Konto-Löschung umgestellt – Migration
+  `20261118210000_user_data_cascade_delete.sql` (10 Tabellen standen auf
+  `no action`, die Löschung wäre an einer Fremdschlüssel-Verletzung gescheitert).
+- [x] Migration `20261115120000_workout_plans_training_method.sql` angewendet.
 - [ ] 🔴 **Vorlage „Confirm signup“ mit `{{ .Token }}`** – Authentication → Email Templates.
-- [ ] 🔴 **„Confirm email“ einschalten** – Authentication → Providers → Email.
-  Erst, wenn die App mit Code-Eingabe bei allen Testern ist (1.).
-- [ ] 🔴 **Site URL korrigieren** – steht auf `http://localhost:3000`
-  (Authentication → URL Configuration). Auf die Website bzw. eine eigene Seite setzen.
-- [ ] 🔴 **Redirect URLs prüfen** – `avorasport://auth-callback` muss erlaubt sein
-  (Google-Login).
-- [ ] 🟡 **Schutz vor geleakten Passwörtern** einschalten – „Leaked password protection“
-  in den Auth-Passwort-Einstellungen (Supabase-Advisor meldet ihn als aus; Anleitung:
-  https://supabase.com/docs/guides/auth/password-security).
-- [ ] 🟡 **Tarif prüfen** – Projekte im Free-Tarif werden nach einer Woche ohne Aktivität
-  pausiert und haben keine täglichen Backups. Für den Live-Betrieb Pro-Tarif.
-- [ ] 🟡 **Testkonten und Testdaten löschen** – z. B. `av@test.de`, `av3@test.de` und deren
-  Einträge.
-- [ ] ⚪ Rate-Limits unter Authentication → Rate Limits prüfen (Mail-Limit jetzt 30/Std.).
+- [ ] 🔴 **„Confirm email“ einschalten** – steht noch aus: `/auth/v1/settings` meldet
+  `mailer_autoconfirm: true`, Bestätigungen sind also aus. Der Code dafür ist seit
+  `0a2beab` ausgeliefert.
+- [ ] 🔴 **Site URL korrigieren** – steht auf `http://localhost:3000`.
+- [ ] 🔴 **Redirect-URLs prüfen** – `avorasport://auth-callback` muss erlaubt sein,
+  Platzhalter raus (sicherheitsrelevant: OAuth-Code-Interception).
+- [ ] 🔴 **Pro-Tarif** – die Organisation „Milan“ ist auf `free`: keine täglichen
+  Backups, kein PITR, Pausierung nach einer Woche Inaktivität. Mit
+  Gesundheitsdaten im Live-Betrieb der wichtigste offene Punkt.
+- [ ] 🟡 **Leaked-Password-Protection** einschalten (Advisor meldet sie als aus).
+- [ ] 🟡 **Testkonten und Testdaten löschen** (z. B. `av@test.de`, `av3@test.de`).
+- [ ] 🟡 **KI-Kostendeckel prüfen** (`ai_limit_defaults`): `ai-proxy` lässt
+  eingeloggte Nutzer eigene Prompts an Gemini schicken – begrenzt wird das nur
+  durch Tages-, Monats- und Kostenlimit.
+
+### Geprüft und in Ordnung (Sicherheit)
+
+- RLS ist auf allen 26 Tabellen in `public` aktiv, die Policies sind
+  besitzergebunden. Die 6 Tabellen ohne Policy (`admins`, `admin_audit_log`,
+  `ai_limit_defaults`, `exercise_pictograms`, `feedback`, `user_limits`) sind damit
+  für App-Clients vollständig gesperrt – Zugriff nur per `service_role`.
+- Admin-Pfad vierfach abgesichert: Origin-Allowlist, JWT, Eintrag in
+  `public.admins`, MFA-Pflicht. Alle 19 `admin_*`-RPCs sind `SECURITY DEFINER`
+  mit festem `search_path` und für `anon`/`authenticated` **nicht** ausführbar.
+- Kein `service_role`- und kein Gemini-Key im App-Bundle oder in der
+  Admin-Website (dort nur der anon-Key). `.env` ist gitignored.
+- `profiles`-Trigger `protect_premium_columns` aktiv; der RevenueCat-Webhook
+  fällt ohne gesetztes Secret zu (401) statt offen zu stehen.
+- Keine Analytics-/Tracking-SDKs, keine Push-Token, keine Foto-Speicherung.
+- Daten in der EU (`eu-west-1`, Irland).
 
 ## 3. Edge Functions & Secrets
 
-- [x] `ai-proxy` eingespielt (18.10.2026) – vorher fehlte sie, alle KI-Anfragen
-  scheiterten mit 404.
-- [ ] 🔴 **Secret `GEMINI_API_KEY` für `ai-proxy` setzen** – ohne ihn antwortet jede
-  KI-Anfrage mit „GEMINI_API_KEY ist nicht gesetzt“ (500).
-- [ ] 🟡 **KI-Limits prüfen** – Standardwerte in `ai_limit_defaults` (Free/Premium,
-  Tag/Monat/Kosten-Deckel), einstellbar im Admin-Panel.
-
-- [ ] 🔴 **Feedback-Mail testen** – `SMTP_USER` / `SMTP_PASS` sind gesetzt; einmal Feedback
-  senden und prüfen, dass die Mail bei `support@milan-muc.de` ankommt
+- [x] `ai-proxy` eingespielt und produktiv – `GEMINI_API_KEY` ist gesetzt
+  (letzter erfolgreicher KI-Call laut `ai_logs`: 14.11.2026).
+- [x] `delete-account` deployt (ACTIVE, `verify_jwt: true`). Die User-ID kommt
+  ausschließlich aus dem JWT – fremde Konten sind nicht löschbar.
+- [ ] 🔴 **Feedback-Mail testen** – `SMTP_USER` / `SMTP_PASS` sind gesetzt; einmal
+  Feedback senden und prüfen, dass die Mail bei `support@milan-muc.de` ankommt
   (`feedback.emailed = true`).
-- [ ] 🔴 **RevenueCat-Webhook** – Secret `REVENUECAT_WEBHOOK_AUTH` gesetzt und in RevenueCat
-  derselbe Authorization-Header eingetragen; Testkauf muss `profiles.is_premium` setzen.
+- [ ] 🔴 **RevenueCat-Webhook** – Secret `REVENUECAT_WEBHOOK_AUTH` setzen und in
+  RevenueCat denselben Authorization-Header eintragen; Testkauf muss
+  `profiles.is_premium` setzen.
+- [ ] 🟡 **Konto-Löschung auf einem echten Gerät testen** (Wegwerf-Konto anlegen,
+  löschen, danach Login-Versuch). Ein Probelauf gegen die Live-DB war mir nicht
+  möglich; strukturell ist die Löschung abgesichert (alle Fremdschlüssel auf
+  `cascade` bzw. `set null`, kein DELETE-Trigger).
 
 ## 4. Build-Konfiguration
 
-- [ ] 🔴 **EAS-Umgebung `production` befüllen** – sie ist aktuell **leer**. Ein Android-
-  Store-Build hätte keine Supabase-URL, keinen Anon-Key und keinen Gemini-Key.
-  Wie bei `preview` als Secret anlegen: `EXPO_PUBLIC_SUPABASE_URL`,
-  `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`,
-  `EXPO_PUBLIC_USDA_API_KEY`. (`EXPO_PUBLIC_GEMINI_API_KEY` wird nicht mehr gebraucht
-  und kann aus `.env` und EAS entfernt werden.)
-- [ ] 🔴 **RevenueCat-Produktiv-Keys** – iOS `appl_…`, Android `goog_…`. Keine `test_`-Keys
-  (die schalten Abos ab; der iOS-Workflow warnt davor). iOS: GitHub-Secrets,
-  Android: EAS `production`.
-- [ ] 🟡 **USDA-API-Key** – derzeit läuft die Lebensmitteldatenbank mit dem stark
-  begrenzten `DEMO_KEY`. Kostenloser Key: https://api.data.gov/signup →
-  `EXPO_PUBLIC_USDA_API_KEY` (GitHub-Secret für iOS + EAS für Android).
-- [ ] ⚪ **Gemini-Budget-Alarm** in Google Cloud setzen. (Der Key steckt nicht mehr im
-  App-Bundle – alle KI-Aufrufe laufen über die Edge Function `ai-proxy`.)
-- [ ] 🟡 **Android als AAB bauen** – Profil `production` (nicht `preview`, das erzeugt eine
-  APK). `android.versionCode` aus `app.json` entfernen (wird wegen
-  `appVersionSource: remote` ignoriert).
+- [ ] 🔴 **EAS-Umgebung `production` befüllen** – am 18.11.2026 noch **leer**
+  (`eas env:list --environment production` → „No variables found“). Ein
+  Android-Store-Build hätte keine Supabase-Verbindung. Als Secret anlegen:
+  `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`,
+  `EXPO_PUBLIC_USDA_API_KEY`, `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`.
+  (`EXPO_PUBLIC_GEMINI_API_KEY` wird nicht mehr gebraucht – im Code gibt es keine
+  Referenz mehr – und kann aus `.env` und EAS raus.)
+- [ ] 🔴 **RevenueCat-Produktiv-Keys** – in `.env` stehen noch `test_`-Keys.
+  iOS `appl_…` als GitHub-Secret, Android `goog_…` in EAS `production`.
+- [ ] 🟡 **USDA-API-Key** – läuft noch mit `DEMO_KEY`. Kostenlos:
+  https://api.data.gov/signup
+- [ ] 🟡 **Android als AAB bauen** – Profil `production` (nicht `preview`, das
+  erzeugt eine APK). `eas.json` hat keine Android-Submit-Config, der AAB wird
+  manuell in die Play Console geladen.
+- [ ] ⚪ **Gemini-Budget-Alarm** in Google Cloud setzen.
 
 ## 5. Rechtliches
 
-- [ ] 🔴 **Datenschutzerklärung erstellen** – es gibt bisher keine. Pflicht für beide
-  Stores, besonders wegen Gesundheits- und Zyklusdaten (Art. 9 DSGVO). Als öffentliche
-  URL (für die Store-Einträge) und in der App unter „Rechtliches“ verlinken; der Link
-  „Datenschutz“ in der Paywall führt derzeit nur auf „Rechtliches“.
+- [x] **Datenschutzerklärung erstellt** – in der App unter „Rechtliches"
+  (`lib/i18n/translations/legal.ts`, Abschnitt `privacy`, DE + EN) und als
+  öffentliche Fassung `docs/datenschutz.html` für die Store-URL. Beide Fassungen
+  müssen inhaltlich gleich bleiben.
 - [ ] 🔴 **Impressum ausfüllen** – Platzhalter `[Name des Anbieters]`,
-  `[kontakt@example.com]` usw. in `lib/i18n/translations/legal.ts` (DE + EN).
-- [ ] 🟡 **AGB-Abschnitt anwaltlich prüfen lassen** (errechnete Werte, Gewähr, Haftung).
-- [ ] 🟡 **Einwilligung für Gesundheitsdaten** – Zyklus- und Health-Daten sind besondere
-  Kategorien nach DSGVO; ob eine ausdrückliche Einwilligung in der App nötig ist, mit
-  der Datenschutzerklärung klären.
+  `[kontakt@example.com]` usw. in `lib/i18n/translations/legal.ts` (DE + EN)
+  **und** in `docs/datenschutz.html` (Abschnitt „Verantwortlicher“, beide Sprachen).
+- [ ] 🔴 **`docs/datenschutz.html` hochladen** (Strato, z. B.
+  `https://milan-muc.de/avorasport/datenschutz.html`) und die URL in App Store
+  Connect und Play Console hinterlegen.
+- [ ] 🟡 **AGB- und Datenschutztexte anwaltlich prüfen lassen** – die
+  Datenschutzerklärung beschreibt die tatsächliche Verarbeitung, ist aber nicht
+  juristisch geprüft.
 
 ## 6. Apple App Store
 
 - [ ] 🔴 **App-Datenschutz-Angaben** (App Store Connect → App Privacy): Gesundheit,
   Fitness, Kontaktdaten (E-Mail), Kaufhistorie, Nutzungsdaten.
-- [ ] 🔴 **HealthKit-Angaben** – Store-Beschreibung muss erwähnen, dass Apple Health
-  genutzt wird; Datenschutzerklärungs-URL ist Pflicht.
-- [ ] 🔴 **In-App-Abos** (Monat/Jahr) in App Store Connect angelegt, Preise gesetzt,
-  zur Prüfung mit der App eingereicht; Abo-Gruppe in RevenueCat verknüpft.
-- [ ] 🟡 **Periodendaten aus Apple Health auf echtem Gerät testen** (nativer Patch für
-  `react-native-health`, bisher nur kompiliert).
-- [ ] 🟡 Sign in with Apple auf einem echten Gerät testen.
-- [ ] ⚪ Screenshots, Beschreibung (DE + EN), Altersfreigabe, Support-URL, Demo-Konto für
-  die Review.
+- [ ] 🔴 **HealthKit-Angaben** – Store-Beschreibung muss Apple Health erwähnen;
+  Datenschutz-URL ist Pflicht.
+- [ ] 🔴 **In-App-Abos** (Monat/Jahr) angelegt, Preise gesetzt, mit der App zur
+  Prüfung eingereicht; Abo-Gruppe in RevenueCat verknüpft.
+- [ ] 🟡 Periodendaten aus Apple Health auf echtem Gerät testen.
+- [ ] 🟡 Sign in with Apple auf echtem Gerät testen.
+- [ ] ⚪ Screenshots, Beschreibung (DE + EN), Altersfreigabe (16+ laut
+  Datenschutzerklärung), Support-URL, Demo-Konto für die Review.
 
 ## 7. Google Play
 
-- [ ] 🔴 **Health-Connect-Erklärung** (Play Console → App-Inhalte → Gesundheits-Apps /
-  Health-Connect-Berechtigungen) für `READ_STEPS`, `READ_ACTIVE_CALORIES_BURNED`,
-  `READ_MENSTRUATION` – mit Begründung je Datentyp.
+- [ ] 🔴 **Health-Connect-Erklärung** für `READ_STEPS`,
+  `READ_ACTIVE_CALORIES_BURNED`, `READ_MENSTRUATION`, `READ_OVULATION_TEST` –
+  mit Begründung je Datentyp. Erfahrungsgemäß der langsamste Schritt.
 - [ ] 🔴 **Datensicherheit-Formular** (Data safety) ausfüllen.
 - [ ] 🔴 **Abos** in der Play Console angelegt und in RevenueCat verknüpft.
-- [ ] 🔴 **Google-Login** – Google-Cloud-OAuth-Client (Web) mit Redirect
-  `https://assmvtdzjegddyqqaacx.supabase.co/auth/v1/callback`, Provider in Supabase
-  aktiv; siehe `docs/social-auth-setup.md`.
-- [ ] 🟡 Health-Connect-Import der Periode auf einem echten Gerät testen.
+- [ ] 🔴 **Google-Login** – OAuth-Client (Web) mit Redirect
+  `https://assmvtdzjegddyqqaacx.supabase.co/auth/v1/callback`; Provider ist in
+  Supabase aktiv (`/auth/v1/settings`: `google: true`, `apple: true`).
+- [ ] 🟡 Health-Connect-Import der Periode auf echtem Gerät testen.
 
-## 8. Abschließender Test (auf echten Geräten, Store-Build)
+## 8. Abschließender Test (echte Geräte, Store-Build)
 
 - [ ] Registrierung → Bestätigungscode → Onboarding
 - [ ] Passwort vergessen → Code → neues Passwort
@@ -119,5 +147,6 @@ erledigt sein, ⚪ = empfohlen.
 - [ ] Foto-Scanner, Beschreibung, „Tag erfassen“
 - [ ] Kalender mit Periode, Prognose, fruchtbaren Tagen; Health-Import
 - [ ] KI-Limit erreichen → Paywall → Testkauf → Premium aktiv → Wiederherstellen
-- [ ] Erinnerungen (Wasser, Zyklus) kommen an
+- [ ] Erinnerungen (Wasser, Zyklus, Mahlzeit) kommen an
 - [ ] Sprache Deutsch/Englisch umschalten
+- [ ] **Konto löschen** → Login mit den alten Daten schlägt fehl

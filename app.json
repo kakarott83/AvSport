@@ -24,17 +24,17 @@
     },
     "android": {
       "package": "com.avorasport.app",
-      "versionCode": 1,
       "permissions": [
         "CAMERA",
-        "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE",
+        "POST_NOTIFICATIONS",
         "android.permission.health.READ_STEPS",
         "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
         "android.permission.health.READ_MENSTRUATION",
-        "android.permission.health.READ_OVULATION_TEST",
-        "POST_NOTIFICATIONS",
-        "android.permission.CAMERA",
+        "android.permission.health.READ_OVULATION_TEST"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.RECORD_AUDIO"
       ],
       "adaptiveIcon": {
