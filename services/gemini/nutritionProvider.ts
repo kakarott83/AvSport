@@ -16,6 +16,8 @@ export interface AnalyzedItem {
   protein:  number;
   carbs:    number;
   fat:      number;
+  name_en?:     string; // englischer Name für USDA (beim Bearbeiten wiederverwendet)
+  preparation?: string;
 }
 
 export interface FoodAnalysisResponse {
@@ -172,6 +174,8 @@ export async function analyzeFoodItems(
       protein:  round1(macros.protein),
       carbs:    round1(macros.carbs),
       fat:      round1(macros.fat),
+      name_en:     item.name,
+      preparation: item.preparation,
     });
     resolvedCount++;
   }

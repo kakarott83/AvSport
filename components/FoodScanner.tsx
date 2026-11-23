@@ -23,7 +23,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
-import { useTranslation } from '@/lib/i18n';
+import { formatNumber, useTranslation } from '@/lib/i18n';
 import { isDailyLimitError, openPaywall } from '@/lib/premiumGate';
 import { analyzeFoodImage, analyzeFoodItems } from '@/services/gemini/nutritionProvider';
 import { recognizeFoodFromText, type RecognizedItem } from '@/services/nutrition/foodRecognition';
@@ -64,6 +64,31 @@ type EditableItem = { key: string; name: string; name_de: string; grams: string;
 let itemKeySeq = 0;
 function toEditable(item: RecognizedItem): EditableItem {
   return { key: `i${++itemKeySeq}`, ...item, grams: String(Math.round(item.grams)) };
+}
+
+const PORTION_STEP = 0.5;
+const PORTION_MIN  = 0.5;
+const PORTION_MAX  = 10;
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Rechnet ein Analyse-Ergebnis auf `factor` Portionen hoch (kcal, Makros, Gramm je Item). */
+function scaleAnalysis(a: FoodAnalysis, factor: number): FoodAnalysis {
+  if (factor === 1) return a;
+  return {
+    ...a,
+    calories: Math.round(a.calories * factor),
+    protein:  round1(a.protein * factor),
+    carbs:    round1(a.carbs * factor),
+    fat:      round1(a.fat * factor),
+    items: a.items?.map((it) => ({
+      ...it,
+      grams:    Math.round(it.grams * factor),
+      calories: Math.round(it.calories * factor),
+      protein:  round1(it.protein * factor),
+      carbs:    round1(it.carbs * factor),
+      fat:      round1(it.fat * factor),
+    })),
+  };
 }
 
 type Props = {
@@ -139,6 +164,8 @@ export function FoodScanner({
   const [description, setDescription] = useState('');
   const [items,  setItems]  = useState<EditableItem[]>([]);
   const [result, setResult] = useState<FoodAnalysis | null>(null);
+  const [portion, setPortion] = useState(1);
+  const [mealName, setMealName] = useState('');   // Foto: editierbarer Mahlzeit-Name beim Zutaten-Bearbeiten
   const [error,  setError]  = useState<string | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
   const cameraRef = useRef<CameraView>(null);
@@ -152,6 +179,8 @@ export function FoodScanner({
     setDescription('');
     setItems([]);
     setResult(null);
+    setPortion(1);
+    setMealName('');
     setError(null);
     setIsCapturing(false);
   }
@@ -263,17 +292,38 @@ export function FoodScanner({
     setItems((prev) => [...prev, { key: `i${++itemKeySeq}`, name: '', name_de: '', grams: '', preparation: '' }]);
   }
 
+  /** Ergebnis inkl. Portions-Faktor - Grundlage für Anzeige und Speichern. */
+  const shown = result ? scaleAnalysis(result, portion) : null;
+
   /** Nur vollständige Zeilen (Name + Menge > 0) gehen in die Analyse. */
   const validItems: RecognizedItem[] = items
     .map((it) => ({ name: it.name, name_de: it.name_de.trim(), grams: parseInt(it.grams, 10), preparation: it.preparation }))
     .filter((it) => it.name_de && it.grams > 0);
+
+  /** Foto-Ergebnis -> bearbeitbare Zutatenliste (gleiche Ansicht wie bei der Text-Erfassung). */
+  function openEditItems() {
+    if (!result) return;
+    setError(null);
+    if (mode === 'photo') {
+      setItems((result.items ?? []).map((it) => toEditable({
+        name:        it.name_en ?? '',
+        name_de:     it.name,
+        grams:       it.grams,
+        preparation: it.preparation ?? '',
+      })));
+      setMealName(result.name);
+    }
+    setPhase('items');
+  }
 
   async function handleAnalyzeItems() {
     if (validItems.length === 0) return;
     setError(null);
     setPhase('analyzing');
     try {
-      const data = await analyzeFoodItems(validItems);
+      // Foto: Mahlzeit-Name übernehmen; health_notes passen nach Änderungen evtl. nicht mehr.
+      const meta = mode === 'photo' ? { meal_name: mealName.trim() || undefined } : {};
+      const data = await analyzeFoodItems(validItems, meta);
       setResult(data);
       setPhase('result');
     } catch (e: any) {
@@ -282,7 +332,7 @@ export function FoodScanner({
   }
 
   async function handleSave() {
-    if (!result) return;
+    if (!shown) return;
     setError(null);
     setPhase('saving');
 
@@ -295,10 +345,11 @@ export function FoodScanner({
 
     // Text-Erfassung (oft ein ganzer Tag): jedes Gericht als eigener Journal-
     // Eintrag. Foto: ein Teller = eine Mahlzeit.
-    const rows = mode === 'text' && result.items?.length
-      ? result.items.map((it) => ({
+    const prefix = portion !== 1 ? `${formatNumber(portion)}× ` : '';
+    const rows = mode === 'text' && shown.items?.length
+      ? shown.items.map((it) => ({
           user_id:   user.id,
-          meal_name: it.name,
+          meal_name: prefix + it.name,
           calories:  it.calories,
           protein:   it.protein,
           carbs:     it.carbs,
@@ -306,11 +357,11 @@ export function FoodScanner({
         }))
       : [{
           user_id:   user.id,
-          meal_name: result.name,
-          calories:  result.calories,
-          protein:   result.protein,
-          carbs:     result.carbs,
-          fat:       result.fat,
+          meal_name: prefix + shown.name,
+          calories:  shown.calories,
+          protein:   shown.protein,
+          carbs:     shown.carbs,
+          fat:       shown.fat,
         }];
 
     const { error: dbErr } = await supabase.from('food_logs').insert(rows);
@@ -321,7 +372,7 @@ export function FoodScanner({
       return;
     }
 
-    const saved = result;
+    const saved = shown;
     reset();
     onClose();
     onDetected(saved);
@@ -329,10 +380,10 @@ export function FoodScanner({
 
   if (!permission) return null;
 
-  const calPct       = result ? Math.round((result.calories / dailyKcalGoal) * 100) : 0;
-  const calProgress  = result ? result.calories / dailyKcalGoal : 0;
-  const carbProgress = result ? result.carbs / CARBS_REF : 0;
-  const protProgress = result ? result.protein / proteinGoal : 0;
+  const calPct       = shown ? Math.round((shown.calories / dailyKcalGoal) * 100) : 0;
+  const calProgress  = shown ? shown.calories / dailyKcalGoal : 0;
+  const carbProgress = shown ? shown.carbs / CARBS_REF : 0;
+  const protProgress = shown ? shown.protein / proteinGoal : 0;
 
   const isCameraPhase = phase === 'camera' || phase === 'camera2';
   const savesSeparately = mode === 'text' && (result?.items?.length ?? 0) > 1;
@@ -456,6 +507,19 @@ export function FoodScanner({
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
+              {mode === 'photo' && (
+                <>
+                  <Text style={s.sectionLabel}>{t('scanner.mealNameLabel')}</Text>
+                  <TextInput
+                    style={s.itemInput}
+                    value={mealName}
+                    onChangeText={setMealName}
+                    placeholder={t('scanner.mealNameLabel')}
+                    placeholderTextColor="#444"
+                  />
+                </>
+              )}
+
               <Text style={s.sectionLabel}>{t('scanner.recognizedItems')}</Text>
               <Text style={s.itemsHint}>{t('scanner.itemsHint')}</Text>
 
@@ -504,9 +568,15 @@ export function FoodScanner({
                 <Text style={s.analyzeBtnText}>{t('scanner.analyze')}</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={s.retryBtn} onPress={() => { setError(null); setPhase('describe'); }} activeOpacity={0.7}>
-                <Text style={s.retryText}>{t('scanner.editDescription')}</Text>
-              </TouchableOpacity>
+              {mode === 'photo' ? (
+                <TouchableOpacity style={s.retryBtn} onPress={() => { setError(null); setPhase('result'); }} activeOpacity={0.7}>
+                  <Text style={s.retryText}>{t('scanner.backToResult')}</Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity style={s.retryBtn} onPress={() => { setError(null); setPhase('describe'); }} activeOpacity={0.7}>
+                  <Text style={s.retryText}>{t('scanner.editDescription')}</Text>
+                </TouchableOpacity>
+              )}
             </ScrollView>
           </KeyboardAvoidingView>
         )}
@@ -616,7 +686,7 @@ export function FoodScanner({
         )}
 
         {/* ── Result / Saving phase ── */}
-        {(phase === 'result' || phase === 'saving') && result && (
+        {(phase === 'result' || phase === 'saving') && shown && (
           <ScrollView
             style={{ flex: 1, backgroundColor: '#121212' }}
             contentContainerStyle={s.reviewContent}
@@ -633,35 +703,60 @@ export function FoodScanner({
                   calPct={calPct}
                 />
                 <View style={s.nutritionInfo}>
-                  <Text style={s.mealName} numberOfLines={2}>{result.name}</Text>
-                  <Text style={s.kcalValue}>{result.calories}</Text>
+                  <Text style={s.mealName} numberOfLines={2}>{shown.name}</Text>
+                  <Text style={s.kcalValue}>{shown.calories}</Text>
                   <Text style={s.kcalUnit}>{t('scanner.kcalThisMeal')}</Text>
                   <View style={s.kcalDivider} />
                   <View style={s.legendChip}>
                     <View style={[s.legendDot, { backgroundColor: COLOR_PROTEIN }]} />
-                    <Text style={s.legendText}>{result.protein}/{proteinGoal}g P</Text>
+                    <Text style={s.legendText}>{shown.protein}/{proteinGoal}g P</Text>
                   </View>
                   <View style={s.legendChip}>
                     <View style={[s.legendDot, { backgroundColor: COLOR_CARBS }]} />
-                    <Text style={s.legendText}>{result.carbs}g {t('scanner.carbsShort')}</Text>
+                    <Text style={s.legendText}>{shown.carbs}g {t('scanner.carbsShort')}</Text>
                   </View>
                   <View style={s.legendChip}>
                     <View style={[s.legendDot, { backgroundColor: '#c0392b' }]} />
-                    <Text style={s.legendText}>{result.fat}g {t('scanner.fat')}</Text>
+                    <Text style={s.legendText}>{shown.fat}g {t('scanner.fat')}</Text>
                   </View>
                 </View>
               </View>
 
-              {result.health_notes && (
+              {shown.health_notes && (
                 <View style={s.healthNote}>
                   <MaterialIcons name="eco" size={15} color="#4caf50" style={{ marginTop: 1 }} />
-                  <Text style={s.healthNoteText}>{result.health_notes}</Text>
+                  <Text style={s.healthNoteText}>{shown.health_notes}</Text>
                 </View>
               )}
 
-              {result.items && result.items.length > 1 && (
+              {/* Portionen */}
+              <View style={s.portionRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.portionLabel}>{t('scanner.portions')}</Text>
+                  <Text style={s.portionHint}>{t('scanner.portionsHint')}</Text>
+                </View>
+                <TouchableOpacity
+                  style={[s.portionBtn, portion <= PORTION_MIN && s.btnDisabled]}
+                  onPress={() => setPortion((p) => Math.max(PORTION_MIN, p - PORTION_STEP))}
+                  disabled={portion <= PORTION_MIN || phase === 'saving'}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <MaterialIcons name="remove" size={18} color="#fff" />
+                </TouchableOpacity>
+                <Text style={s.portionValue}>{formatNumber(portion)}×</Text>
+                <TouchableOpacity
+                  style={[s.portionBtn, portion >= PORTION_MAX && s.btnDisabled]}
+                  onPress={() => setPortion((p) => Math.min(PORTION_MAX, p + PORTION_STEP))}
+                  disabled={portion >= PORTION_MAX || phase === 'saving'}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <MaterialIcons name="add" size={18} color="#fff" />
+                </TouchableOpacity>
+              </View>
+
+              {shown.items && shown.items.length > 1 && (
                 <View style={s.breakdown}>
-                  {result.items.map((it, i) => (
+                  {shown.items.map((it, i) => (
                     <View key={`${it.name}-${i}`} style={s.breakdownRow}>
                       <View style={{ flex: 1 }}>
                         <Text style={s.breakdownName} numberOfLines={1}>{it.name}</Text>
@@ -686,7 +781,7 @@ export function FoodScanner({
                 ) : (
                   <>
                     <Text style={s.cardLinkText}>
-                      {savesSeparately ? t('scanner.saveEntries', { count: result.items!.length }) : t('scanner.confirmMeal')}
+                      {savesSeparately ? t('scanner.saveEntries', { count: shown.items!.length }) : t('scanner.confirmMeal')}
                     </Text>
                     <MaterialIcons name="chevron-right" size={15} color={COLOR_CALORIES} />
                   </>
@@ -697,13 +792,21 @@ export function FoodScanner({
             {error && <Text style={s.errorText}>{error}</Text>}
 
             {mode === 'text' ? (
-              <TouchableOpacity style={s.retryBtn} onPress={() => { setError(null); setPhase('items'); }} activeOpacity={0.7}>
+              <TouchableOpacity style={s.retryBtn} onPress={openEditItems} disabled={phase === 'saving'} activeOpacity={0.7}>
                 <Text style={s.retryText}>{t('scanner.editList')}</Text>
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity style={s.retryBtn} onPress={reset} activeOpacity={0.7}>
-                <Text style={s.retryText}>{t('scanner.retake')}</Text>
-              </TouchableOpacity>
+              <>
+                {(result?.items?.length ?? 0) > 0 && (
+                  <TouchableOpacity style={s.editItemsBtn} onPress={openEditItems} disabled={phase === 'saving'} activeOpacity={0.7}>
+                    <MaterialIcons name="edit" size={16} color={COLOR_CALORIES} />
+                    <Text style={s.editItemsText}>{t('scanner.editItems')}</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity style={s.retryBtn} onPress={reset} disabled={phase === 'saving'} activeOpacity={0.7}>
+                  <Text style={s.retryText}>{t('scanner.retake')}</Text>
+                </TouchableOpacity>
+              </>
             )}
           </ScrollView>
         )}
@@ -979,6 +1082,36 @@ const s = StyleSheet.create({
   breakdownName:   { color: '#ddd', fontSize: 13, fontWeight: '600' },
   breakdownMacros: { color: '#666', fontSize: 10, marginTop: 1 },
   breakdownKcal:   { color: COLOR_CALORIES, fontSize: 12, fontWeight: '700' },
+  portionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#2a2a2a',
+    paddingVertical: 10,
+  },
+  portionLabel: { color: '#ddd', fontSize: 13, fontWeight: '700' },
+  portionHint:  { color: '#666', fontSize: 10, marginTop: 1 },
+  portionBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#2a2a2a',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  portionValue: { color: COLOR_CALORIES, fontSize: 16, fontWeight: '800', minWidth: 44, textAlign: 'center' },
+  editItemsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#2a2a2a',
+    borderRadius: 14,
+    paddingVertical: 12,
+  },
+  editItemsText: { color: COLOR_CALORIES, fontSize: 14, fontWeight: '700' },
   cardLink: {
     flexDirection: 'row',
     alignItems: 'center',

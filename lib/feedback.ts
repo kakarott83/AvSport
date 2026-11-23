@@ -19,11 +19,11 @@ export type FeedbackResult =
 export const FEEDBACK_MAX_LENGTH = 5000;
 
 /**
- * Schwebender Feedback-Button auf allen Screens (components/FeedbackFab.tsx)
- * für die Testphase. Vor dem öffentlichen Store-Release auf `false` setzen —
+ * Schwebender Feedback-Button auf allen Screens (components/FeedbackFab.tsx).
+ * Nur für die Testphase gedacht und seit dem Store-Release aus — der Weg
  * "Profil → Feedback geben" bleibt davon unberührt.
  */
-export const FEEDBACK_BUTTON_ENABLED = true;
+export const FEEDBACK_BUTTON_ENABLED = false;
 
 export async function sendFeedback(input: {
   subject: string;

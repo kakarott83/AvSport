@@ -66,7 +66,7 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
@@ -95,7 +95,6 @@ export default function LoginScreen() {
         } else {
           await clearCredentials();
         }
-        console.log("Login erfolgreich, Session:", data.session?.user?.email);
       }
     } catch (error) {
       showToast(
@@ -107,18 +106,6 @@ export default function LoginScreen() {
       setLoading(false);
     }
     // Bei Erfolg: _layout.tsx leitet automatisch zu /(app)/(tabs) weiter
-  }
-
-  async function debugSession() {
-    const { data, error } = await supabase.auth.getSession();
-    console.log("=== SESSION DEBUG ===");
-    console.log("Session:", JSON.stringify(data.session, null, 2));
-    if (error) console.error("Session Fehler:", error);
-    showToast(
-      data.session
-        ? t("auth.sessionActive", { email: data.session.user.email ?? "" })
-        : t("auth.noSession"),
-    );
   }
 
   return (
@@ -205,10 +192,6 @@ export default function LoginScreen() {
             <Text style={styles.footerLink}>{t("auth.register")}</Text>
           </TouchableOpacity>
         </View>
-
-        <TouchableOpacity style={styles.debugButton} onPress={debugSession}>
-          <Text style={styles.debugText}>{t("auth.checkSession")}</Text>
-        </TouchableOpacity>
 
         {toastMessage && (
           <Toast
@@ -345,14 +328,5 @@ const styles = StyleSheet.create({
     color: "#0a7ea4",
     fontSize: 14,
     fontWeight: "600",
-  },
-  debugButton: {
-    marginTop: 32,
-    alignItems: "center",
-    padding: 10,
-  },
-  debugText: {
-    color: "#444",
-    fontSize: 12,
   },
 });

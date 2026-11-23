@@ -9,6 +9,8 @@ export default defineMessages(
     fat: 'Fett',
     eaten: 'Gegessen',
     goalLegend: 'Ziel ({{kcal}} kcal)',
+    deleteMealTitle: '„{{name}}“ löschen?',
+    deleteMealHint: 'Die Mahlzeit wird aus deinem Tagesprotokoll entfernt.',
     meal: {
       title: 'Mahlzeit erfassen',
       name: 'Name *',
@@ -101,6 +103,8 @@ export default defineMessages(
     fat: 'Fat',
     eaten: 'Eaten',
     goalLegend: 'Goal ({{kcal}} kcal)',
+    deleteMealTitle: 'Delete “{{name}}”?',
+    deleteMealHint: 'The meal will be removed from your daily log.',
     meal: {
       title: 'Log meal',
       name: 'Name *',

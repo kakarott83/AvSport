@@ -10,6 +10,28 @@ export default defineMessages(
     subtitle: 'Das hat sich mit diesem Update geändert:',
     button: "Los geht's",
     releases: {
+      r2026_11_23: {
+        mealPortions: {
+          title: 'Portionen beim Scan',
+          text: 'Zwei Teller gegessen? Im Scan-Ergebnis stellst du die Portionen ein – Kalorien und Makros werden automatisch hochgerechnet.',
+        },
+        editIngredients: {
+          title: 'Erkannte Zutaten korrigieren',
+          text: 'Hat der Foto-Scan etwas falsch erkannt? Tippe auf „Zutaten bearbeiten“, passe Namen und Mengen an und lass die Nährwerte neu berechnen. Außerdem fragt die App jetzt nach, bevor eine Mahlzeit gelöscht wird.',
+        },
+      },
+      r2026_11_18: {
+        deleteAccount: {
+          title: 'Konto löschen & Datenschutz',
+          text: 'Im Profil kannst du dein Konto jetzt selbst löschen – mit allen Daten, sofort und endgültig. Unter „Rechtliches“ steht neu die vollständige Datenschutzerklärung.',
+        },
+      },
+      r2026_11_15: {
+        trainingMethods: {
+          title: 'Trainingsmethode frei wählbar',
+          text: 'Der KI-Coach fragt jetzt nach deiner Trainingsmethode: Krafttraining, HIIT, CrossFit, Zirkeltraining, Calisthenics oder Ausdauer. Sie bestimmt Sätze, Pausen und Übungsauswahl deines Plans.',
+        },
+      },
       r2026_11_03: {
         ovulationTests: {
           title: 'Ovulationstests im Zykluskalender',
@@ -65,6 +87,28 @@ export default defineMessages(
     subtitle: 'This update brings:',
     button: "Let's go",
     releases: {
+      r2026_11_23: {
+        mealPortions: {
+          title: 'Portions when scanning',
+          text: 'Had two plates? Set the number of portions in the scan result – calories and macros are scaled automatically.',
+        },
+        editIngredients: {
+          title: 'Fix recognized ingredients',
+          text: 'Did the photo scan get something wrong? Tap “Edit ingredients”, adjust names and amounts and recalculate the nutrition values. The app also asks before a meal is deleted.',
+        },
+      },
+      r2026_11_18: {
+        deleteAccount: {
+          title: 'Delete account & privacy',
+          text: 'You can now delete your account yourself in your profile – with all data, immediately and permanently. “Legal” now also contains the full privacy policy.',
+        },
+      },
+      r2026_11_15: {
+        trainingMethods: {
+          title: 'Pick your training method',
+          text: 'The AI coach now asks how you want to train: strength training, HIIT, CrossFit, circuit training, calisthenics or endurance. Your choice drives the sets, rest and exercises in your plan.',
+        },
+      },
       r2026_11_03: {
         ovulationTests: {
           title: 'Ovulation tests in the cycle calendar',

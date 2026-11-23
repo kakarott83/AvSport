@@ -1,8 +1,12 @@
 /**
  * app/(app)/legal.tsx — "Rechtliches"
  *
- * Impressum, Nutzungsbedingungen (errechnete Werte, keine Gewähr, Haftung)
- * + rechtliche/gesundheitliche Hinweise. Der Zyklus-/Perioden-Teil
+ * Impressum, Datenschutzerklärung, Nutzungsbedingungen (errechnete Werte,
+ * keine Gewähr, Haftung) + rechtliche/gesundheitliche Hinweise.
+ *
+ * Die Datenschutzerklärung muss inhaltlich mit der öffentlichen Fassung
+ * (docs/datenschutz.html, verlinkt in App Store Connect und Play Console)
+ * übereinstimmen — Änderungen immer in beiden Dateien. Der Zyklus-/Perioden-Teil
  * stellt klar, dass die Berechnungen nur eine rechnerische, keine tatsächliche
  * Sicherheit bieten (keine Verhütungsmethode).
  *
@@ -33,6 +37,57 @@ export default function LegalScreen() {
         <Text style={styles.body}>{t('legal.imprint.contact')}</Text>
         <Text style={styles.placeholder}>{t('legal.imprint.contactDetails')}</Text>
         <Text style={styles.hint}>{t('legal.imprint.responsible')}</Text>
+      </Section>
+
+      {/* ── Datenschutzerklärung (Pflicht für beide Stores) ── */}
+      <Section title={t('legal.privacy.title')}>
+        <Text style={styles.body}>{t('legal.privacy.intro')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.privacy.controllerTitle')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.controller')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.privacy.dataTitle')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.dataAccount')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.dataProfile')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.dataContent')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.dataHealth')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.dataPhotos')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.dataTech')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.privacy.purposeTitle')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.purpose')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.privacy.legalBasisTitle')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.legalBasis')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.privacy.healthTitle')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.health')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.privacy.aiTitle')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.ai')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.privacy.recipientsTitle')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.recipients')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.privacy.thirdCountryTitle')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.thirdCountry')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.privacy.trackingTitle')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.tracking')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.privacy.retentionTitle')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.retention')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.privacy.deletionTitle')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.deletion')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.privacy.rightsTitle')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.rights')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.privacy.ageTitle')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.age')}</Text>
+
+        <Text style={styles.hint}>{t('legal.privacy.asOf')}</Text>
       </Section>
 
       {/* ── Nutzungsbedingungen: errechnete Werte / Gewährleistung / Haftung ── */}

@@ -51,6 +51,11 @@ export default defineMessages(
     saveEntries: '{{count}} Einträge speichern',
     confirmMeal: 'Mahlzeit bestätigen',
     editList: 'Liste bearbeiten',
+    portions: 'Portionen',
+    portionsHint: 'Mehr gegessen? Die Werte werden hochgerechnet.',
+    editItems: 'Zutaten bearbeiten',
+    backToResult: 'Zurück zum Ergebnis',
+    mealNameLabel: 'Name der Mahlzeit',
   },
   {
     noImage: 'No image received',
@@ -102,5 +107,10 @@ export default defineMessages(
     saveEntries: 'Save {{count}} entries',
     confirmMeal: 'Confirm meal',
     editList: 'Edit list',
+    portions: 'Portions',
+    portionsHint: 'Ate more? The values will be scaled up.',
+    editItems: 'Edit ingredients',
+    backToResult: 'Back to result',
+    mealNameLabel: 'Meal name',
   },
 );

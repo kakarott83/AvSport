@@ -23,6 +23,28 @@ export interface WhatsNewRelease {
 /** Neueste zuerst. */
 export const RELEASES: WhatsNewRelease[] = [
   {
+    id: '2026-11-23',
+    releasedAt: '2026-11-23T20:00:00Z',
+    items: [
+      { key: 'mealPortions', icon: 'restaurant' },
+      { key: 'editIngredients', icon: 'auto-awesome' },
+    ],
+  },
+  {
+    id: '2026-11-18',
+    releasedAt: '2026-11-18T21:00:00Z',
+    items: [
+      { key: 'deleteAccount', icon: 'visibility' },
+    ],
+  },
+  {
+    id: '2026-11-15',
+    releasedAt: '2026-11-15T12:00:00Z',
+    items: [
+      { key: 'trainingMethods', icon: 'fitness-center' },
+    ],
+  },
+  {
     id: '2026-11-03',
     releasedAt: '2026-11-03T19:00:00Z',
     items: [

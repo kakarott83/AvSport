@@ -5,6 +5,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Dimensions,
   Modal,
   ScrollView,
@@ -449,9 +450,17 @@ export default function NutritionScreen() {
 
   useFocusEffect(useCallback(() => { loadData(); }, []));
 
+  function confirmDelete(log: FoodLog) {
+    Alert.alert(t('nutrition.deleteMealTitle', { name: log.meal_name }), t('nutrition.deleteMealHint'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: () => handleDelete(log.id) },
+    ]);
+  }
+
   async function handleDelete(id: string) {
     const deleted = logs.find((l) => l.id === id);
-    await supabase.from('food_logs').delete().eq('id', id);
+    const { error } = await supabase.from('food_logs').delete().eq('id', id);
+    if (error) return;
     setLogs((prev) => prev.filter((l) => l.id !== id));
     if (deleted) {
       const day = deleted.created_at.slice(0, 10);
@@ -637,7 +646,7 @@ export default function NutritionScreen() {
               </View>
               <View style={styles.logRight}>
                 <Text style={styles.logKcal}>{log.calories} kcal</Text>
-                <TouchableOpacity onPress={() => handleDelete(log.id)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                <TouchableOpacity onPress={() => confirmDelete(log)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                   <MaterialIcons name="close" size={16} color="#444" />
                 </TouchableOpacity>
               </View>

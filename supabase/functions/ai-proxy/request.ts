@@ -71,6 +71,10 @@ export function quotaRejection(reason: string | null | undefined): { status: num
     case 'daily_limit':
     case 'monthly_limit':
     case 'monthly_cost_cap':
+    // Kontingent der einzelnen Funktion (scan / training_plan / meal_plan),
+    // siehe Migration 20261118220000_ai_feature_quotas.sql.
+    case 'feature_daily_limit':
+    case 'feature_monthly_limit':
       return { status: 429, code: reason };
     default:
       return { status: 429, code: 'limit' };
