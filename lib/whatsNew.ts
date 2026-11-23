@@ -23,6 +23,14 @@ export interface WhatsNewRelease {
 /** Neueste zuerst. */
 export const RELEASES: WhatsNewRelease[] = [
   {
+    id: '2026-11-23',
+    releasedAt: '2026-11-23T20:00:00Z',
+    items: [
+      { key: 'mealPortions', icon: 'restaurant' },
+      { key: 'editIngredients', icon: 'auto-awesome' },
+    ],
+  },
+  {
     id: '2026-11-18',
     releasedAt: '2026-11-18T21:00:00Z',
     items: [

@@ -10,6 +10,16 @@ export default defineMessages(
     subtitle: 'Das hat sich mit diesem Update geändert:',
     button: "Los geht's",
     releases: {
+      r2026_11_23: {
+        mealPortions: {
+          title: 'Portionen beim Scan',
+          text: 'Zwei Teller gegessen? Im Scan-Ergebnis stellst du die Portionen ein – Kalorien und Makros werden automatisch hochgerechnet.',
+        },
+        editIngredients: {
+          title: 'Erkannte Zutaten korrigieren',
+          text: 'Hat der Foto-Scan etwas falsch erkannt? Tippe auf „Zutaten bearbeiten“, passe Namen und Mengen an und lass die Nährwerte neu berechnen. Außerdem fragt die App jetzt nach, bevor eine Mahlzeit gelöscht wird.',
+        },
+      },
       r2026_11_18: {
         deleteAccount: {
           title: 'Konto löschen & Datenschutz',
@@ -77,6 +87,16 @@ export default defineMessages(
     subtitle: 'This update brings:',
     button: "Let's go",
     releases: {
+      r2026_11_23: {
+        mealPortions: {
+          title: 'Portions when scanning',
+          text: 'Had two plates? Set the number of portions in the scan result – calories and macros are scaled automatically.',
+        },
+        editIngredients: {
+          title: 'Fix recognized ingredients',
+          text: 'Did the photo scan get something wrong? Tap “Edit ingredients”, adjust names and amounts and recalculate the nutrition values. The app also asks before a meal is deleted.',
+        },
+      },
       r2026_11_18: {
         deleteAccount: {
           title: 'Delete account & privacy',
