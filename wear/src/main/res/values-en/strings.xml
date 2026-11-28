@@ -10,6 +10,7 @@
     <string name="add_water">+%1$d ml water</string>
     <string name="water_added">Water logged</string>
     <string name="phone_not_connected">Phone not connected</string>
+    <string name="enable_on_phone">Turn on the smartwatch in the AvoraSport app under Profile → Devices.</string>
 
     <string name="workout_running">Workout running</string>
     <string name="free_workout">Free workout</string>

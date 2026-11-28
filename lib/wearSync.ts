@@ -9,15 +9,22 @@
  *    (modules/wear-sync/PendingQueue) und wird hier nach Supabase geschrieben —
  *    mit dem Zeitpunkt, an dem auf der Uhr getippt wurde.
  *
+ * Die Anbindung ist pro Gerät im Profil schaltbar (Standard: aus) — ohne
+ * Freigabe wird nichts an die Uhr geschickt und nichts dafür abgefragt.
+ * Wasser, das auf der Uhr eingetragen wurde, wird trotzdem gespeichert
+ * (das ist eine bewusste Eingabe des Nutzers).
+ *
  * Alles best-effort: Ohne Uhr / auf iOS passiert schlicht nichts.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
   addPendingMessagesListener,
+  clearWatchData,
   getPendingMessages,
   isWearSyncAvailable,
   putDailySummary,
+  putWorkoutState,
   removePendingMessages,
 } from '@/modules/wear-sync';
 import { supabase } from '@/services/supabaseClient';
@@ -25,6 +32,7 @@ import { supabase } from '@/services/supabaseClient';
 export const WEAR_HEADLESS_TASK = 'AvoraWearSync';
 
 const SUMMARY_CACHE_KEY = 'wear.summary.v1';
+const ENABLED_KEY = 'wear.enabled.v1';
 const PATH_WATER_ADD = '/avora/water/add';
 const MAX_WATER_ML = 2000; // Plausibilitätsgrenze pro Eintrag
 
@@ -50,6 +58,59 @@ function todayRange() {
   return { startIso: start.toISOString(), endIso: end.toISOString() };
 }
 
+// ── An/Aus (pro Gerät) ───────────────────────────────────────────────────────
+
+let enabledCache: boolean | null = null;
+const enabledListeners = new Set<(enabled: boolean) => void>();
+
+export async function isWearEnabled(): Promise<boolean> {
+  if (!isWearSyncAvailable) return false;
+  if (enabledCache !== null) return enabledCache;
+  try {
+    enabledCache = (await AsyncStorage.getItem(ENABLED_KEY)) === '1';
+  } catch {
+    enabledCache = false;
+  }
+  return enabledCache;
+}
+
+export function onWearEnabledChange(listener: (enabled: boolean) => void): () => void {
+  enabledListeners.add(listener);
+  return () => { enabledListeners.delete(listener); };
+}
+
+/**
+ * Schaltet die Uhr-Anbindung. An: sofort aktuelle Tageswerte schicken.
+ * Aus: Werte und Training von der Uhr entfernen.
+ */
+export async function setWearEnabled(enabled: boolean): Promise<void> {
+  if (!isWearSyncAvailable) return;
+  enabledCache = enabled;
+  try {
+    await AsyncStorage.setItem(ENABLED_KEY, enabled ? '1' : '0');
+  } catch {
+    // Wert bleibt für diese Sitzung im Speicher
+  }
+  enabledListeners.forEach((l) => l(enabled));
+
+  if (enabled) {
+    // Cache als „veraltet“ markieren (Ziele bleiben), damit garantiert gesendet wird.
+    const cached = await readCachedSummary();
+    if (cached) {
+      try {
+        await AsyncStorage.setItem(SUMMARY_CACHE_KEY, JSON.stringify({ ...cached, date: '' }));
+      } catch {
+        // egal
+      }
+    }
+    await refreshWatchTotals();
+  } else {
+    await clearWatchData();
+  }
+}
+
+// ── Tageswerte ───────────────────────────────────────────────────────────────
+
 async function readCachedSummary(): Promise<WearDailySummary | null> {
   try {
     const raw = await AsyncStorage.getItem(SUMMARY_CACHE_KEY);
@@ -64,7 +125,7 @@ async function readCachedSummary(): Promise<WearDailySummary | null> {
  * gesendeten Stand (Ziele bleiben über den Tageswechsel erhalten, Ist-Werte nicht).
  */
 export async function syncSummaryToWatch(partial: Partial<Omit<WearDailySummary, 'date'>>): Promise<void> {
-  if (!isWearSyncAvailable) return;
+  if (!(await isWearEnabled())) return;
   const today = localDateKey();
   const cached = await readCachedSummary();
   const sameDay = cached?.date === today;
@@ -111,7 +172,7 @@ async function refreshTotalsFromDb(userId: string): Promise<void> {
 
 /** Nach Änderungen in der App (Mahlzeit, Wasser): Ist-Werte neu zählen und an die Uhr schicken. */
 export async function refreshWatchTotals(): Promise<void> {
-  if (!isWearSyncAvailable) return;
+  if (!(await isWearEnabled())) return;
   try {
     const { data: { user } } = await supabase.auth.getUser();
     if (user) await refreshTotalsFromDb(user.id);
@@ -163,7 +224,7 @@ export function drainWearQueue(): Promise<void> {
       }
       removePendingMessages(done);
 
-      await refreshTotalsFromDb(user.id);
+      if (await isWearEnabled()) await refreshTotalsFromDb(user.id);
     } catch (e) {
       console.warn('[wearSync] drain failed:', e);
     } finally {
@@ -171,6 +232,12 @@ export function drainWearQueue(): Promise<void> {
     }
   })();
   return draining;
+}
+
+/** Zustand des laufenden Trainings an die Uhr (nur wenn die Anbindung an ist). */
+export async function syncWorkoutToWatch(state: object): Promise<void> {
+  if (!(await isWearEnabled())) return;
+  await putWorkoutState(state);
 }
 
 /**

@@ -11,6 +11,19 @@ Sie funktioniert nur zusammen mit der Handy-App, Daten laufen über die
   Wdh./Gewicht; „Satz erledigt“, „Nächste Übung“, Pausen-Countdown mit Vibration
 - **Tile** „AvoraSport heute“: kcal-Ring + Wasser, Tippen öffnet die App
 
+## Aktivieren
+
+Profil → Geräte & Synchronisation → **Smartwatch (Wear OS)** (nur Android, pro
+Gerät in AsyncStorage `wear.enabled.v1`, Standard **aus**). Der Schalter zeigt,
+ob eine Uhr verbunden und AvoraSport darauf installiert ist (Capability
+`avora_wear_app` aus `wear/src/main/res/values/wear.xml`); fehlt die App, führt ein
+Link zum Play-Store-Eintrag.
+
+- **Aus:** nichts wird an die Uhr geschickt oder dafür abgefragt; beim
+  Ausschalten werden die DataItems auf der Uhr gelöscht.
+- Wasser, das trotzdem auf der Uhr eingetippt wird, speichert das Handy immer.
+- Ohne Daten zeigt die Uhr einen Hinweis, wo die Anbindung aktiviert wird.
+
 ## Aufbau
 
 | Teil | Ort | Aufgabe |

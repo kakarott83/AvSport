@@ -114,6 +114,19 @@ fun HomeScreen(
                 )
             }
 
+            // Noch nie Daten bekommen → Anbindung in der Handy-App wohl noch aus
+            if (phoneConnected && summary.kcalGoal == 0 && summary.waterGoalMl == 0) {
+                item {
+                    Text(
+                        text = stringResource(R.string.enable_on_phone),
+                        color = AvoraColors.Muted,
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp, start = 8.dp, end = 8.dp),
+                    )
+                }
+            }
+
             if (!phoneConnected) {
                 item {
                     Text(

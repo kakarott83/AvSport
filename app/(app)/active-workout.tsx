@@ -18,7 +18,8 @@ import { estimateWorkoutKcal } from '@/lib/calorieBurn';
 import { t, useTranslation } from '@/lib/i18n';
 import { playBeep } from '@/services/audioService';
 import { formatDecimal, parseDecimal, sanitizeDecimalInput } from '@/lib/profile';
-import { addWatchMessageListener, putWorkoutState } from '@/modules/wear-sync';
+import { syncWorkoutToWatch } from '@/lib/wearSync';
+import { addWatchMessageListener } from '@/modules/wear-sync';
 import { supabase } from '@/services/supabaseClient';
 
 // ─────────────────────────────────────────
@@ -495,7 +496,7 @@ export default function ActiveWorkoutScreen() {
     : planExercises[planIndex + 1]?.exercise_name;
 
   useEffect(() => {
-    void putWorkoutState({
+    void syncWorkoutToWatch({
       active: true,
       planName: planName ?? '',
       exercise,
@@ -520,7 +521,7 @@ export default function ActiveWorkoutScreen() {
       Math.round(sessionKcal)]);
 
   // Training verlassen → Uhr zeigt wieder die Tagesübersicht
-  useEffect(() => () => { void putWorkoutState({ active: false }); }, []);
+  useEffect(() => () => { void syncWorkoutToWatch({ active: false }); }, []);
 
   // Handler per Ref, damit der Listener immer den aktuellen State sieht
   const watchHandlers = useRef({ setDone: () => {}, skipRest: () => {}, next: () => {} });

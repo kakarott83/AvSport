@@ -57,7 +57,14 @@ object WearRepository {
 
     fun onDataChanged(context: Context, events: DataEventBuffer) {
         events.forEach { event ->
-            if (event.type == DataEvent.TYPE_CHANGED) applyItem(context, event.dataItem)
+            when (event.type) {
+                DataEvent.TYPE_CHANGED -> applyItem(context, event.dataItem)
+                // Uhr-Anbindung in der Handy-App deaktiviert → Anzeige leeren
+                DataEvent.TYPE_DELETED -> when (event.dataItem.uri.path) {
+                    Paths.SUMMARY -> setSummary(context, DailySummary.EMPTY)
+                    Paths.WORKOUT -> _workout.value = null
+                }
+            }
         }
     }
 

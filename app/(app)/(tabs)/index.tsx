@@ -42,7 +42,7 @@ import { HealthManager } from "@/lib/healthManager";
 import { formatNumber, getLanguage, getLocale, t, tList, useTranslation } from "@/lib/i18n";
 import { syncHealthToSupabase } from "@/lib/healthSync";
 import { CTA_ROUTES, type TipCta } from "@/lib/tips";
-import { syncSummaryToWatch } from "@/lib/wearSync";
+import { onWearEnabledChange, syncSummaryToWatch } from "@/lib/wearSync";
 import { resolveDayIndexForDate } from "@/services/gemini/trainingProvider";
 import { supabase } from "@/services/supabaseClient";
 import type { FoodAnalysis } from "@/types/vision";
@@ -554,6 +554,9 @@ export default function HomeScreen() {
   }, [todayKcal, loading]);
 
   // ── Wear-OS-Uhr: Tageswerte für Startseite + Tile (no-op ohne Uhr / auf iOS) ──
+  // wearTick: beim Einschalten im Profil sofort mit kcal-Ziel nachsenden
+  const [wearTick, setWearTick] = useState(0);
+  useEffect(() => onWearEnabledChange(() => setWearTick((n) => n + 1)), []);
   useEffect(() => {
     if (loading || water.loading || currentGoal <= 0) return;
     void syncSummaryToWatch({
@@ -562,7 +565,7 @@ export default function HomeScreen() {
       waterMl: water.consumedMl,
       waterGoalMl: water.goalMl,
     });
-  }, [loading, water.loading, todayKcal, currentGoal, water.consumedMl, water.goalMl]);
+  }, [loading, water.loading, todayKcal, currentGoal, water.consumedMl, water.goalMl, wearTick]);
 
   // ── Data fetch ──────────────────────────────────────────────────────────────
 

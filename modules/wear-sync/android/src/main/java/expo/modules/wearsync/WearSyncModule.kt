@@ -1,6 +1,9 @@
 package expo.modules.wearsync
 
 import android.content.Context
+import android.net.Uri
+import com.google.android.gms.tasks.Tasks
+import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import expo.modules.kotlin.Promise
@@ -36,6 +39,30 @@ class WearSyncModule : Module() {
 
     AsyncFunction("putWorkoutState") { json: String, promise: Promise ->
       putJson(PATH_WORKOUT, json, promise)
+    }
+
+    // Verbundene Uhren + ob AvoraSport darauf installiert ist (Capability der Uhr-App).
+    AsyncFunction("getWatchStatus") {
+      val nodes = Tasks.await(Wearable.getNodeClient(context).connectedNodes)
+      val withApp = try {
+        Tasks.await(
+          Wearable.getCapabilityClient(context).getCapability(CAPABILITY_WEAR_APP, CapabilityClient.FILTER_REACHABLE),
+        ).nodes.map { it.id }.toSet()
+      } catch (e: Exception) {
+        emptySet()
+      }
+      mapOf(
+        "watches" to nodes.map { mapOf("id" to it.id, "name" to it.displayName, "appInstalled" to (it.id in withApp)) },
+      )
+    }
+
+    // Beim Deaktivieren: Tageswerte + Training von der Uhr entfernen.
+    AsyncFunction("clearWatchData") {
+      val client = Wearable.getDataClient(context)
+      listOf(PATH_SUMMARY, PATH_WORKOUT).forEach { path ->
+        Tasks.await(client.deleteDataItems(Uri.Builder().scheme("wear").path(path).build()))
+      }
+      null
     }
 
     Function("getPendingMessages") {
@@ -78,6 +105,7 @@ class WearSyncModule : Module() {
     const val PATH_WORKOUT = "/avora/workout"
     const val EVENT_MESSAGE = "onWatchMessage"
     const val EVENT_PENDING = "onPendingMessages"
+    const val CAPABILITY_WEAR_APP = "avora_wear_app"
 
     @Volatile internal var instance: WearSyncModule? = null
     @Volatile internal var observing = false
