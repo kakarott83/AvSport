@@ -1,5 +1,6 @@
 /**
- * Profil → Geräte: Wear-OS-Uhr an-/ausschalten (nur Android).
+ * Profil → Geräte: Smartwatch an-/ausschalten — Wear OS (Android) bzw. Apple
+ * Watch (iOS, nur in Builds mit Watch-App, siehe modules/wear-sync).
  *
  * Pro Gerät gespeichert (lib/wearSync.ts), Standard aus. Zeigt, ob eine Uhr
  * verbunden ist und ob AvoraSport darauf installiert ist; fehlt die App,
@@ -7,7 +8,7 @@
  */
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Linking, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 
 import { useTranslation } from '@/lib/i18n';
 import { isWearEnabled, setWearEnabled } from '@/lib/wearSync';
@@ -74,7 +75,9 @@ export function WearWatchSetting() {
     <View style={styles.wrapper}>
       <View style={styles.toggleRow}>
         <View style={styles.labelGroup}>
-          <Text style={styles.label}>⌚ {t('profile.devices.watch')}</Text>
+          <Text style={styles.label}>
+            ⌚ {Platform.OS === 'ios' ? t('profile.devices.watchIos') : t('profile.devices.watch')}
+          </Text>
           <View style={styles.statusRow}>
             {enabled && watches === null && <ActivityIndicator size="small" color="#555" />}
             <Text style={[styles.sub, { color: statusColor }]}>{status}</Text>
@@ -93,7 +96,10 @@ export function WearWatchSetting() {
 
       {enabled && watches !== null && !withApp && (
         <View style={styles.actions}>
-          {firstWatch && (
+          {firstWatch && Platform.OS === 'ios' && (
+            <Text style={styles.hint}>{t('profile.devices.watchInstallIos')}</Text>
+          )}
+          {firstWatch && Platform.OS === 'android' && (
             <TouchableOpacity
               style={styles.actionBtn}
               onPress={() => Linking.openURL(PLAY_STORE_URL).catch(() => Linking.openURL(PLAY_STORE_WEB_URL))}

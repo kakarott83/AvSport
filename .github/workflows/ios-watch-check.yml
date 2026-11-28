@@ -1,0 +1,72 @@
+name: iOS Watch Compile-Check
+
+# Kompiliert die iPhone-App MIT Apple-Watch-Target (AVORA_APPLE_WATCH=1) für
+# den Simulator — ohne Signatur, ohne Upload. Dient nur dazu, den Swift-Code in
+# targets/watch und modules/wear-sync/ios zu prüfen, bevor die Watch-App in den
+# TestFlight-Build kommt (dafür fehlen noch App-ID + Profil, siehe
+# docs/apple-watch.md). Läuft nur, wenn sich Watch-/iOS-Brücken-Code ändert
+# (macOS-Minuten sparen), oder manuell.
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'targets/**'
+      - 'modules/wear-sync/ios/**'
+      - 'modules/wear-sync/expo-module.config.json'
+      - 'app.config.js'
+      - '.github/workflows/ios-watch-check.yml'
+
+jobs:
+  compile:
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Dependencies installieren
+        run: npm ci
+
+      - name: Natives iOS-Projekt mit Watch-Target generieren
+        env:
+          AVORA_APPLE_WATCH: '1'
+        run: npx expo prebuild --platform ios --non-interactive
+
+      - name: CocoaPods installieren
+        run: cd ios && pod install
+
+      - name: Schemes anzeigen
+        run: xcodebuild -list -workspace ios/AvoraSport.xcworkspace
+
+      # Zuerst die Watch-App allein (schnell, isoliert die Swift-Fehler der Uhr)
+      - name: Watch-App kompilieren (watchOS-Simulator)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace ios/AvoraSport.xcworkspace \
+            -scheme AvoraSportWatch \
+            -configuration Debug \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify --renderer github-actions || exit 1
+
+      # Dann die iPhone-App inkl. WearSync-Modul (Debug: kein JS-Bundle nötig)
+      - name: iPhone-App kompilieren (iOS-Simulator)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace ios/AvoraSport.xcworkspace \
+            -scheme AvoraSport \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify --renderer github-actions || exit 1

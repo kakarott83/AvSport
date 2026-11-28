@@ -1,7 +1,10 @@
 /**
- * modules/wear-sync — JS-Seite der Wear-OS-Brücke (nur Android).
+ * modules/wear-sync — JS-Seite der Uhr-Brücke.
  *
- * Auf iOS / ohne nativen Teil (Expo Go, Tests) sind alle Funktionen No-ops,
+ * Android: Wear OS über die Wearable Data Layer (android/).
+ * iOS: Apple Watch über WatchConnectivity (ios/) — nur aktiv, wenn der Build
+ * die Watch-App enthält (AVORA_APPLE_WATCH=1, siehe app.config.js).
+ * Ohne nativen Teil (Expo Go, Tests, Web) sind alle Funktionen No-ops,
  * damit Aufrufer nicht nach Plattform unterscheiden müssen.
  */
 import { requireOptionalNativeModule, type EventSubscription } from 'expo-modules-core';
@@ -25,11 +28,26 @@ type WearSyncNative = {
   clearWatchData(): Promise<void>;
   getPendingMessages(): string;
   removePendingMessages(ids: string[]): void;
+  isWatchAppBundled?(): boolean;
   addListener<E extends keyof WearSyncEvents>(event: E, listener: WearSyncEvents[E]): EventSubscription;
 };
 
-const native: WearSyncNative | null =
-  Platform.OS === 'android' ? requireOptionalNativeModule<WearSyncNative>('WearSync') : null;
+function loadNative(): WearSyncNative | null {
+  if (Platform.OS !== 'android' && Platform.OS !== 'ios') return null;
+  const mod = requireOptionalNativeModule<WearSyncNative>('WearSync');
+  if (!mod) return null;
+  if (Platform.OS === 'ios') {
+    // iOS-Builds ohne Watch-App: Funktion komplett ausblenden
+    try {
+      if (mod.isWatchAppBundled?.() !== true) return null;
+    } catch {
+      return null;
+    }
+  }
+  return mod;
+}
+
+const native: WearSyncNative | null = loadNative();
 
 export const isWearSyncAvailable = native != null;
 
