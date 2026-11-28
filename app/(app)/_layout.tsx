@@ -121,6 +121,15 @@ export default function AppLayout() {
         }}
       />
       <Stack.Screen
+        name="smartwatch"
+        options={{
+          title: t('nav.screens.smartwatch'),
+          headerStyle: { backgroundColor: '#121212' },
+          headerTintColor: '#fff',
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
         name="features"
         options={{
           title: t('nav.screens.features'),

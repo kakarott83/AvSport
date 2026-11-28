@@ -13,8 +13,10 @@ Sie funktioniert nur zusammen mit der Handy-App, Daten laufen über die
 
 ## Aktivieren
 
-Profil → Geräte & Synchronisation → **Smartwatch (Wear OS)** (nur Android, pro
-Gerät in AsyncStorage `wear.enabled.v1`, Standard **aus**). Der Schalter zeigt,
+Profil → Geräte & Synchronisation → **Smartwatch** → „Wear OS“ wählen → Schalter
+(nur Android, pro Gerät in AsyncStorage `wear.enabled.v1`, Standard **aus**).
+Die Markenwahl selbst landet in `profiles.watch_brand` (Admin-Panel: Kachel
+„Smartwatches“); eine erkannte Uhr wird automatisch vorausgewählt. Der Schalter zeigt,
 ob eine Uhr verbunden und AvoraSport darauf installiert ist (Capability
 `avora_wear_app` aus `wear/src/main/res/values/wear.xml`); fehlt die App, führt ein
 Link zum Play-Store-Eintrag.

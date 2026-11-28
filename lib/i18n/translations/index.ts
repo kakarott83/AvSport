@@ -23,6 +23,7 @@ import planEditor from './planEditor';
 import plans from './plans';
 import profile from './profile';
 import scanner from './scanner';
+import smartwatch from './smartwatch';
 import tips from './tips';
 import whatsNew from './whatsNew';
 import workout from './workout';
@@ -53,6 +54,7 @@ const namespaces = {
   plans,
   profile,
   scanner,
+  smartwatch,
   tips,
   whatsNew,
   workout,

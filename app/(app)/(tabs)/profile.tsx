@@ -22,7 +22,7 @@ import { restorePurchases } from '@/lib/purchases';
 
 import { DatePickerInput } from '@/components/DatePickerInput';
 import { Toast } from '@/components/Toast';
-import { WearWatchSetting } from '@/components/WearWatchSetting';
+import { SmartwatchRow } from '@/components/SmartwatchRow';
 import * as Device from 'expo-device';
 
 import {
@@ -1024,8 +1024,8 @@ export default function ProfileScreen() {
                 thumbColor={Platform.OS === 'android' && !isNativeReady ? '#333' : form.sync_health ? '#00E5FF' : '#555'}
               />
             </View>
-            {/* Wear-OS-Uhr (rendert nur auf Android mit nativem Modul) */}
-            <WearWatchSetting />
+            {/* Smartwatch-Auswahl + Anbindung (app/(app)/smartwatch.tsx) */}
+            <SmartwatchRow />
           </View>
         )}
 

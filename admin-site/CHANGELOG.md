@@ -5,6 +5,11 @@ PATCH, grundlegender Umbau → MAJOR. Die aktuelle Version steht in `VERSION`.
 Ausgeliefert wird mit `scripts/deploy-admin.sh` (setzt den Git-Tag
 `admin-v<Version>` und blendet Version + Commit im Panel ein).
 
+## 1.8.0 – 2026-11-28
+- Dashboard → „Nutzung der Funktionen“: neue Kachel „Smartwatches“ mit der
+  Verteilung der Uhren-Marken aus Profil → Smartwatch (`profiles.watch_brand`,
+  Migration `20261128120000_profiles_watch_brand.sql`).
+
 ## 1.7.1 – 2026-11-02
 - KI-Nutzung: neue Funktion „KI-Speiseplan“ (Tab „Speiseplan“ in der App)
   wird mit Namen statt als Kürzel `meal_plan` angezeigt.
