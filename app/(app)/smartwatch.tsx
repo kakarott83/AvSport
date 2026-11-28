@@ -10,6 +10,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
+import { GarminConnect } from '@/components/GarminConnect';
 import { WearWatchSetting } from '@/components/WearWatchSetting';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -137,7 +138,9 @@ export default function SmartwatchScreen() {
 
       {brand === 'garmin' && (
         <View style={styles.card}>
-          <Text style={styles.body}>{t('smartwatch.garmin', { health })}</Text>
+          <Text style={styles.cardTitle}>{t('garmin.title')}</Text>
+          <GarminConnect />
+          <Text style={[styles.body, styles.footnote]}>{t('garmin.healthHint', { health })}</Text>
         </View>
       )}
 
@@ -173,4 +176,5 @@ const styles = StyleSheet.create({
   detected: { color: '#00E5FF' },
   body:   { color: '#aaa', fontSize: 14, lineHeight: 20 },
   error:  { color: '#FF5252', fontSize: 13, marginBottom: 12, textAlign: 'center' },
+  footnote: { color: '#777', fontSize: 12, lineHeight: 17, marginTop: 14 },
 });

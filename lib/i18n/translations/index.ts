@@ -10,6 +10,7 @@ import datePicker from './datePicker';
 import domain from './domain';
 import exercise from './exercise';
 import features from './features';
+import garmin from './garmin';
 import feedback from './feedback';
 import home from './home';
 import legal from './legal';
@@ -42,6 +43,7 @@ const namespaces = {
   exercise,
   features,
   feedback,
+  garmin,
   home,
   legal,
   mealPlan,

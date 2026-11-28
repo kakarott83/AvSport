@@ -1,0 +1,17 @@
+<!-- Englisch (Standard); Deutsch in resources-deu. -->
+<strings>
+    <string id="AppName">AvoraSport</string>
+    <string id="DeviceName">Garmin</string>
+    <string id="Today">Today</string>
+    <string id="Connecting">Connecting…</string>
+    <string id="PairTitle">Pairing code</string>
+    <string id="PairHint">Enter in the AvoraSport app: Profile → Smartwatch → Garmin</string>
+    <string id="NoConnection">No connection to your phone</string>
+    <string id="TapToAdd">Tap: log water</string>
+    <string id="AddWater250">+250 ml water</string>
+    <string id="AddWater500">+500 ml water</string>
+    <string id="Refresh">Refresh</string>
+    <string id="WaterAdded">Water logged</string>
+    <string id="Of">of</string>
+    <string id="Water">Water</string>
+</strings>

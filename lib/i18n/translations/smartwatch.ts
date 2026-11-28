@@ -26,8 +26,6 @@ export default defineMessages(
     connectTitle: 'AvoraSport auf der Uhr',
     appleSoon:
       'Die Apple-Watch-App ist in Arbeit. Bis dahin kommen Schritte und Aktivitätskalorien über Apple Health in die App – aktiviere dafür „Fitness-Daten teilen“ unter Profil → Geräte.',
-    garmin:
-      'Eine Garmin-App ist in Planung – danke, dass du uns zeigst, dass sie gebraucht wird! Bis dahin kommen Schritte und Trainings in die App, wenn Garmin Connect sie an {{health}} weitergibt und „Fitness-Daten teilen“ unter Profil → Geräte aktiv ist.',
     otherBrand:
       'Für {{brand}} gibt es keine eigene AvoraSport-App. Schritte und Trainings kommen in die App, wenn die Hersteller-App sie an {{health}} weitergibt und „Fitness-Daten teilen“ unter Profil → Geräte aktiv ist.',
     none: 'Kein Problem – AvoraSport funktioniert auch ganz ohne Uhr.',
@@ -59,8 +57,6 @@ export default defineMessages(
     connectTitle: 'AvoraSport on your watch',
     appleSoon:
       'The Apple Watch app is in the works. Until then, steps and active calories come in via Apple Health – turn on “Share fitness data” under Profile → Devices.',
-    garmin:
-      'A Garmin app is planned – thanks for letting us know it’s needed! Until then, steps and workouts come into the app if Garmin Connect shares them with {{health}} and “Share fitness data” is on under Profile → Devices.',
     otherBrand:
       'There is no dedicated AvoraSport app for {{brand}}. Steps and workouts come into the app if the manufacturer’s app shares them with {{health}} and “Share fitness data” is on under Profile → Devices.',
     none: 'No problem – AvoraSport works perfectly without a watch.',

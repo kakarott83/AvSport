@@ -42,6 +42,7 @@ import { HealthManager } from "@/lib/healthManager";
 import { formatNumber, getLanguage, getLocale, t, tList, useTranslation } from "@/lib/i18n";
 import { syncHealthToSupabase } from "@/lib/healthSync";
 import { CTA_ROUTES, type TipCta } from "@/lib/tips";
+import { onGarminLinked, syncWatchGoals } from "@/lib/garmin";
 import { onWearEnabledChange, syncSummaryToWatch } from "@/lib/wearSync";
 import { resolveDayIndexForDate } from "@/services/gemini/trainingProvider";
 import { supabase } from "@/services/supabaseClient";
@@ -557,6 +558,7 @@ export default function HomeScreen() {
   // wearTick: beim Einschalten im Profil sofort mit kcal-Ziel nachsenden
   const [wearTick, setWearTick] = useState(0);
   useEffect(() => onWearEnabledChange(() => setWearTick((n) => n + 1)), []);
+  useEffect(() => onGarminLinked(() => setWearTick((n) => n + 1)), []);
   useEffect(() => {
     if (loading || water.loading || currentGoal <= 0) return;
     void syncSummaryToWatch({
@@ -565,6 +567,8 @@ export default function HomeScreen() {
       waterMl: water.consumedMl,
       waterGoalMl: water.goalMl,
     });
+    // Garmin (watch-api): nur die Ziele — Ist-Werte zählt der Server selbst
+    void syncWatchGoals(currentGoal, water.goalMl);
   }, [loading, water.loading, todayKcal, currentGoal, water.consumedMl, water.goalMl, wearTick]);
 
   // ── Data fetch ──────────────────────────────────────────────────────────────

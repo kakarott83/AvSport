@@ -1,0 +1,15 @@
+<strings>
+    <string id="AppName">AvoraSport</string>
+    <string id="Today">Heute</string>
+    <string id="Connecting">Verbinde…</string>
+    <string id="PairTitle">Kopplungscode</string>
+    <string id="PairHint">In der AvoraSport-App eingeben: Profil → Smartwatch → Garmin</string>
+    <string id="NoConnection">Keine Verbindung zum Handy</string>
+    <string id="TapToAdd">Tippen: Wasser eintragen</string>
+    <string id="AddWater250">+250 ml Wasser</string>
+    <string id="AddWater500">+500 ml Wasser</string>
+    <string id="Refresh">Aktualisieren</string>
+    <string id="WaterAdded">Wasser eingetragen</string>
+    <string id="Of">von</string>
+    <string id="Water">Wasser</string>
+</strings>

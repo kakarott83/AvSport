@@ -60,3 +60,6 @@ wear/build/
 wear/.gradle/
 modules/*/android/build/
 modules/*/android/.gradle/
+
+# Garmin Connect IQ Build-Ausgaben
+garmin/bin/
