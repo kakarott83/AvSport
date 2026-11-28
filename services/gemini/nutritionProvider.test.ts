@@ -134,9 +134,10 @@ describe('USDA-Erfolg', () => {
 
   it('liefert Nährwerte je Item mit deutschem Namen', async () => {
     const r = await analyzeFoodImage('img');
+    // name_en + preparation bleiben erhalten, damit „Zutaten bearbeiten" wieder USDA nutzen kann
     expect(r.items).toEqual([
-      { name: 'Apfel', grams: 182, calories: 95,  protein: 0.5, carbs: 25.0, fat: 0.3 },
-      { name: 'Reis',  grams: 150, calories: 206, protein: 4.3, carbs: 44.5, fat: 0.4 },
+      { name: 'Apfel', grams: 182, calories: 95,  protein: 0.5, carbs: 25.0, fat: 0.3, name_en: 'apple', preparation: null },
+      { name: 'Reis',  grams: 150, calories: 206, protein: 4.3, carbs: 44.5, fat: 0.4, name_en: 'rice',  preparation: 'cooked' },
     ]);
   });
 
