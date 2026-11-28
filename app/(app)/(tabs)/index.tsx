@@ -42,6 +42,7 @@ import { HealthManager } from "@/lib/healthManager";
 import { formatNumber, getLanguage, getLocale, t, tList, useTranslation } from "@/lib/i18n";
 import { syncHealthToSupabase } from "@/lib/healthSync";
 import { CTA_ROUTES, type TipCta } from "@/lib/tips";
+import { syncSummaryToWatch } from "@/lib/wearSync";
 import { resolveDayIndexForDate } from "@/services/gemini/trainingProvider";
 import { supabase } from "@/services/supabaseClient";
 import type { FoodAnalysis } from "@/types/vision";
@@ -551,6 +552,17 @@ export default function HomeScreen() {
       if (kcalRaf.current) cancelAnimationFrame(kcalRaf.current);
     };
   }, [todayKcal, loading]);
+
+  // ── Wear-OS-Uhr: Tageswerte für Startseite + Tile (no-op ohne Uhr / auf iOS) ──
+  useEffect(() => {
+    if (loading || water.loading || currentGoal <= 0) return;
+    void syncSummaryToWatch({
+      kcalEaten: Math.round(todayKcal),
+      kcalGoal: Math.round(currentGoal),
+      waterMl: water.consumedMl,
+      waterGoalMl: water.goalMl,
+    });
+  }, [loading, water.loading, todayKcal, currentGoal, water.consumedMl, water.goalMl]);
 
   // ── Data fetch ──────────────────────────────────────────────────────────────
 

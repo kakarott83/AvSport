@@ -18,6 +18,24 @@
     "production": {
       "autoIncrement": true,
       "credentialsSource": "remote"
+    },
+    "wear-preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk",
+        "gradleCommand": ":wear:assembleRelease",
+        "applicationArchivePath": "wear/build/outputs/apk/release/*.apk"
+      }
+    },
+    "wear-production": {
+      "autoIncrement": true,
+      "credentialsSource": "remote",
+      "environment": "production",
+      "android": {
+        "gradleCommand": ":wear:bundleRelease",
+        "applicationArchivePath": "wear/build/outputs/bundle/release/*.aab"
+      }
     }
   },
   "submit": {

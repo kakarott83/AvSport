@@ -1,0 +1,190 @@
+/**
+ * lib/wearSync.ts — Datenabgleich mit der Wear-OS-Uhr (Android).
+ *
+ *  - Tageswerte (kcal gegessen/Ziel, Wasser/Ziel) → Uhr-Startseite + Tile.
+ *    Das kcal-Ziel kommt vom Dashboard (useCalorieGoal), alles andere wird
+ *    hier direkt aus Supabase gezählt. Der letzte Stand liegt in AsyncStorage,
+ *    damit auch der Headless-Task (App geschlossen) vollständige Werte schickt.
+ *  - Wasser von der Uhr landet nativ in einer Warteschlange
+ *    (modules/wear-sync/PendingQueue) und wird hier nach Supabase geschrieben —
+ *    mit dem Zeitpunkt, an dem auf der Uhr getippt wurde.
+ *
+ * Alles best-effort: Ohne Uhr / auf iOS passiert schlicht nichts.
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import {
+  addPendingMessagesListener,
+  getPendingMessages,
+  isWearSyncAvailable,
+  putDailySummary,
+  removePendingMessages,
+} from '@/modules/wear-sync';
+import { supabase } from '@/services/supabaseClient';
+
+export const WEAR_HEADLESS_TASK = 'AvoraWearSync';
+
+const SUMMARY_CACHE_KEY = 'wear.summary.v1';
+const PATH_WATER_ADD = '/avora/water/add';
+const MAX_WATER_ML = 2000; // Plausibilitätsgrenze pro Eintrag
+
+export type WearDailySummary = {
+  date: string;        // lokales Datum YYYY-MM-DD
+  kcalEaten: number;
+  kcalGoal: number;
+  waterMl: number;
+  waterGoalMl: number;
+};
+
+function localDateKey(d = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function todayRange() {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  return { startIso: start.toISOString(), endIso: end.toISOString() };
+}
+
+async function readCachedSummary(): Promise<WearDailySummary | null> {
+  try {
+    const raw = await AsyncStorage.getItem(SUMMARY_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as WearDailySummary) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Schickt die Tageswerte an die Uhr. Fehlende Felder kommen aus dem letzten
+ * gesendeten Stand (Ziele bleiben über den Tageswechsel erhalten, Ist-Werte nicht).
+ */
+export async function syncSummaryToWatch(partial: Partial<Omit<WearDailySummary, 'date'>>): Promise<void> {
+  if (!isWearSyncAvailable) return;
+  const today = localDateKey();
+  const cached = await readCachedSummary();
+  const sameDay = cached?.date === today;
+
+  const summary: WearDailySummary = {
+    date: today,
+    kcalEaten: partial.kcalEaten ?? (sameDay ? cached!.kcalEaten : 0),
+    kcalGoal: partial.kcalGoal ?? cached?.kcalGoal ?? 0,
+    waterMl: partial.waterMl ?? (sameDay ? cached!.waterMl : 0),
+    waterGoalMl: partial.waterGoalMl ?? cached?.waterGoalMl ?? 0,
+  };
+
+  if (
+    cached &&
+    sameDay &&
+    cached.kcalEaten === summary.kcalEaten &&
+    cached.kcalGoal === summary.kcalGoal &&
+    cached.waterMl === summary.waterMl &&
+    cached.waterGoalMl === summary.waterGoalMl
+  ) {
+    return; // nichts Neues — Data-Layer-Traffic sparen
+  }
+
+  try {
+    await AsyncStorage.setItem(SUMMARY_CACHE_KEY, JSON.stringify(summary));
+  } catch {
+    // Cache ist nur eine Optimierung
+  }
+  await putDailySummary(summary);
+}
+
+/** Zählt die heutigen Ist-Werte direkt in Supabase (für Headless-Task / nach Uhr-Eingaben). */
+async function refreshTotalsFromDb(userId: string): Promise<void> {
+  const { startIso, endIso } = todayRange();
+  const [water, food] = await Promise.all([
+    supabase.from('water_intakes').select('ml').eq('user_id', userId).gte('created_at', startIso).lt('created_at', endIso),
+    supabase.from('food_logs').select('calories').eq('user_id', userId).gte('created_at', startIso).lt('created_at', endIso),
+  ]);
+  const partial: Partial<WearDailySummary> = {};
+  if (!water.error) partial.waterMl = (water.data ?? []).reduce((sum, r: any) => sum + (r.ml ?? 0), 0);
+  if (!food.error) partial.kcalEaten = Math.round((food.data ?? []).reduce((sum, r: any) => sum + (r.calories ?? 0), 0));
+  await syncSummaryToWatch(partial);
+}
+
+/** Nach Änderungen in der App (Mahlzeit, Wasser): Ist-Werte neu zählen und an die Uhr schicken. */
+export async function refreshWatchTotals(): Promise<void> {
+  if (!isWearSyncAvailable) return;
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) await refreshTotalsFromDb(user.id);
+  } catch (e) {
+    console.warn('[wearSync] refresh failed:', e);
+  }
+}
+
+let draining: Promise<void> | null = null;
+
+/**
+ * Arbeitet die Warteschlange der Uhr ab und schickt danach frische Tageswerte.
+ * Einträge bleiben liegen, wenn niemand eingeloggt ist oder das Speichern scheitert.
+ */
+export function drainWearQueue(): Promise<void> {
+  if (!isWearSyncAvailable) return Promise.resolve();
+  if (draining) return draining;
+  draining = (async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const done: string[] = [];
+      for (const msg of getPendingMessages()) {
+        if (msg.path !== PATH_WATER_ADD) {
+          done.push(msg.id); // unbekannt → verwerfen statt ewig liegen lassen
+          continue;
+        }
+        let ml = 0;
+        try {
+          ml = Math.round(Number(JSON.parse(msg.data)?.ml));
+        } catch {
+          ml = 0;
+        }
+        if (!(ml > 0 && ml <= MAX_WATER_ML)) {
+          done.push(msg.id);
+          continue;
+        }
+        const { error } = await supabase.from('water_intakes').insert({
+          user_id: user.id,
+          ml,
+          created_at: new Date(msg.ts || Date.now()).toISOString(),
+        });
+        if (error) {
+          console.warn('[wearSync] Wasser von der Uhr nicht gespeichert:', error.message);
+          break; // Rest bleibt in der Warteschlange
+        }
+        done.push(msg.id);
+      }
+      removePendingMessages(done);
+
+      await refreshTotalsFromDb(user.id);
+    } catch (e) {
+      console.warn('[wearSync] drain failed:', e);
+    } finally {
+      draining = null;
+    }
+  })();
+  return draining;
+}
+
+/**
+ * Im eingeloggten Bereich einmal starten: arbeitet Liegengebliebenes ab und
+ * reagiert auf neue Uhr-Eingaben, solange die App läuft.
+ */
+export function startWearSync(): () => void {
+  if (!isWearSyncAvailable) return () => {};
+  void drainWearQueue();
+  const sub = addPendingMessagesListener(() => { void drainWearQueue(); });
+  return () => sub?.remove();
+}
+
+/** Headless-Task (App geschlossen): Warteschlange abarbeiten. Registriert in index.ts. */
+export async function wearHeadlessTask(): Promise<void> {
+  await drainWearQueue();
+}

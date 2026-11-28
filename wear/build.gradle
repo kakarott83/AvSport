@@ -1,0 +1,116 @@
+// Wear-OS-App von AvoraSport.
+//
+// Liegt bewusst außerhalb von android/ (das ist gitignored und wird per
+// `expo prebuild` neu erzeugt). Das Config-Plugin plugins/withWearModule.js
+// hängt dieses Verzeichnis als Gradle-Projekt ':wear' in android/settings.gradle ein.
+//
+// Wichtig für die Wearable Data Layer API: applicationId und Signatur müssen
+// mit der Handy-App identisch sein (com.avorasport.app, gleicher Keystore).
+
+import groovy.json.JsonSlurper
+
+buildscript {
+  repositories {
+    google()
+    mavenCentral()
+  }
+  dependencies {
+    // Kotlin 2.x braucht das Compose-Compiler-Plugin in exakt der Kotlin-Version
+    // des Projekts (kommt aus app.json → expo-build-properties → gradle.properties).
+    classpath "org.jetbrains.kotlin:compose-compiler-gradle-plugin:${rootProject.ext.kotlinVersion}"
+  }
+}
+
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+def appJson = new JsonSlurper().parse(new File(rootDir, '../app.json'))
+def appVersion = appJson.expo.version as String
+
+// Play verlangt eindeutige versionCodes über alle Bundles einer App hinweg.
+// EAS (appVersionSource: remote) schreibt den aktuellen Zähler in
+// android/app/eas-build-configure-version.gradle — die Uhr-App nimmt
+// 1.000.000 + diesen Wert, kollidiert also nie mit der Handy-App.
+def wearVersionCode = 1000001
+def easVersionGradle = rootProject.file('app/eas-build-configure-version.gradle')
+if (easVersionGradle.exists()) {
+  def m = easVersionGradle.text =~ /versionCodeVal = "(\d+)"/
+  if (m.find()) wearVersionCode = 1000000 + Integer.parseInt(m.group(1))
+}
+
+android {
+  namespace 'com.avorasport.wear'
+  compileSdk rootProject.ext.compileSdkVersion
+
+  defaultConfig {
+    applicationId 'com.avorasport.app'
+    minSdkVersion 30          // Wear OS 3+
+    targetSdkVersion rootProject.ext.targetSdkVersion
+    versionCode wearVersionCode
+    versionName appVersion
+  }
+
+  signingConfigs {
+    // Gleicher Debug-Keystore wie die Handy-App, sonst verbindet die Data Layer nicht.
+    debug {
+      storeFile rootProject.file('app/debug.keystore')
+      storePassword 'android'
+      keyAlias 'androiddebugkey'
+      keyPassword 'android'
+    }
+  }
+
+  buildTypes {
+    debug {
+      signingConfig signingConfigs.debug
+    }
+    release {
+      minifyEnabled false
+      signingConfig signingConfigs.debug
+    }
+  }
+
+  buildFeatures {
+    compose true
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+  kotlinOptions {
+    jvmTarget = '17'
+  }
+}
+
+// EAS Build schreibt die Release-Signatur (Keystore der Handy-App, absolute
+// Pfade) nach android/app/eas-build-inject-android-credentials.gradle — die
+// Uhr-App muss exakt gleich signiert sein, sonst verbindet die Data Layer nicht.
+def easCredentialsGradle = rootProject.file('app/eas-build-inject-android-credentials.gradle')
+if (easCredentialsGradle.exists()) {
+  apply from: easCredentialsGradle
+}
+
+dependencies {
+  def composeBom = platform('androidx.compose:compose-bom:2024.10.01')
+  implementation composeBom
+
+  implementation 'androidx.core:core-ktx:1.13.1'
+  implementation 'androidx.activity:activity-compose:1.9.3'
+  implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+  implementation 'androidx.compose.ui:ui'
+
+  implementation 'androidx.wear.compose:compose-material:1.4.1'
+  implementation 'androidx.wear.compose:compose-foundation:1.4.1'
+
+  implementation 'androidx.wear.tiles:tiles:1.4.1'
+  implementation 'androidx.wear.protolayout:protolayout:1.2.1'
+  implementation 'androidx.wear.protolayout:protolayout-material:1.2.1'
+  implementation 'androidx.wear.protolayout:protolayout-expression:1.2.1'
+  implementation 'com.google.guava:guava:33.3.1-android'
+
+  implementation 'com.google.android.gms:play-services-wearable:19.0.0'
+  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1'
+}

@@ -18,6 +18,7 @@ import { estimateWorkoutKcal } from '@/lib/calorieBurn';
 import { t, useTranslation } from '@/lib/i18n';
 import { playBeep } from '@/services/audioService';
 import { formatDecimal, parseDecimal, sanitizeDecimalInput } from '@/lib/profile';
+import { addWatchMessageListener, putWorkoutState } from '@/modules/wear-sync';
 import { supabase } from '@/services/supabaseClient';
 
 // ─────────────────────────────────────────
@@ -187,6 +188,7 @@ export default function ActiveWorkoutScreen() {
   const [restPhase, setRestPhase]         = useState<RestPhase>(null);
   const [restTotal, setRestTotal]         = useState(0);
   const [restRemaining, setRestRemaining] = useState(0);
+  const [restEndsAt, setRestEndsAt]       = useState(0); // Epoch-ms, für die Uhr
   const restIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // ── Gesamt-Timer ──
@@ -364,6 +366,7 @@ export default function ActiveWorkoutScreen() {
     setRestPhase('exercise');
     setRestTotal(sec);
     setRestRemaining(sec);
+    setRestEndsAt(Date.now() + sec * 1000);
   }
 
   function startRestBetweenRounds(nextRound: number) {
@@ -372,13 +375,19 @@ export default function ActiveWorkoutScreen() {
     setRestPhase('round');
     setRestTotal(sec);
     setRestRemaining(sec);
+    setRestEndsAt(Date.now() + sec * 1000);
   }
 
-  async function handleSaveSet() {
+  function handleSaveSet() {
+    return saveSet(reps);
+  }
+
+  async function saveSet(repsValue: string) {
+    if (saving) return;
     setInputError('');
     if (!exercise.trim()) { setInputError(t('workout.nameRequired')); return; }
     const isDurationEx = countdownFrom > 0;
-    if (!isDurationEx && !reps.trim()) { setInputError(t('workout.repsRequired')); return; }
+    if (!isDurationEx && !repsValue.trim()) { setInputError(t('workout.repsRequired')); return; }
 
     setSaving(true);
     const { data: { user } } = await supabase.auth.getUser();
@@ -396,7 +405,7 @@ export default function ActiveWorkoutScreen() {
       user_id: user?.id,
       exercise_name: exercise.trim(),
       weight_kg: weight && !isNaN(parseDecimal(weight)) ? parseDecimal(weight) : null,
-      reps: reps ? parseInt(reps, 10) : null,
+      reps: repsValue ? parseInt(repsValue, 10) : null,
       duration_seconds: isDurationEx ? countdownFrom : elapsed,
       workout_total_seconds: totalElapsed,
       calories_burned: segmentKcal,
@@ -416,7 +425,7 @@ export default function ActiveWorkoutScreen() {
         id: Date.now().toString(),
         exercise: exercise.trim(),
         weight,
-        reps: reps || (isDurationEx ? `${countdownFrom}s` : '—'),
+        reps: repsValue || (isDurationEx ? `${countdownFrom}s` : '—'),
         duration: elapsed,
       },
       ...prev,
@@ -476,6 +485,58 @@ export default function ActiveWorkoutScreen() {
   const isCircuit       = planMeta?.is_circuit ?? false;
   const totalRounds     = planMeta?.circuit_rounds ?? 3;
   const allCircuitDone  = isCircuit && currentRound > totalRounds && restPhase === null;
+
+  // ── Wear-OS-Uhr: Zustand senden + Befehle der Uhr annehmen ──
+  // Soll-Wdh. als Fallback: nach jedem Satz wird das Eingabefeld geleert.
+  const watchReps = reps || (currentPlanEx?.reps ? String(currentPlanEx.reps) : '');
+  const nextExerciseName =
+    restPhase === 'exercise' ? planExercises[planIndex]?.exercise_name
+    : restPhase === 'round'  ? planExercises[0]?.exercise_name
+    : planExercises[planIndex + 1]?.exercise_name;
+
+  useEffect(() => {
+    void putWorkoutState({
+      active: true,
+      planName: planName ?? '',
+      exercise,
+      setNumber: setsThisExercise + 1,
+      targetSets: hasPlan && !isCircuit ? (currentPlanEx?.sets ?? 0) : 0,
+      reps: watchReps,
+      weight,
+      targetDurationSec: countdownFrom,
+      restEndsAt: restPhase !== null ? restEndsAt : 0,
+      restTotalSec: restPhase !== null ? restTotal : 0,
+      isCircuit,
+      round: currentRound,
+      totalRounds: isCircuit ? totalRounds : 0,
+      exerciseIndex: planIndex,
+      exerciseCount: planExercises.length,
+      nextExercise: nextExerciseName ?? '',
+      finished: isFinished || allCircuitDone,
+      kcal: Math.round(sessionKcal),
+    });
+  }, [exercise, setsThisExercise, watchReps, weight, countdownFrom, restPhase, restEndsAt, restTotal,
+      currentRound, planIndex, planExercises.length, nextExerciseName, isFinished, allCircuitDone,
+      Math.round(sessionKcal)]);
+
+  // Training verlassen → Uhr zeigt wieder die Tagesübersicht
+  useEffect(() => () => { void putWorkoutState({ active: false }); }, []);
+
+  // Handler per Ref, damit der Listener immer den aktuellen State sieht
+  const watchHandlers = useRef({ setDone: () => {}, skipRest: () => {}, next: () => {} });
+  watchHandlers.current = {
+    setDone: () => { if (restPhase === null && !isFinished) void saveSet(watchReps); },
+    skipRest,
+    next: handleNextExercise,
+  };
+  useEffect(() => {
+    const sub = addWatchMessageListener(({ path }) => {
+      if (path === '/avora/workout/set-done') watchHandlers.current.setDone();
+      else if (path === '/avora/workout/skip-rest') watchHandlers.current.skipRest();
+      else if (path === '/avora/workout/next') watchHandlers.current.next();
+    });
+    return () => sub?.remove();
+  }, []);
 
   return (
     <KeyboardAvoidingView

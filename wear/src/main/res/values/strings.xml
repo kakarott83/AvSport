@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Standardsprache Deutsch (wie die Handy-App); Englisch in values-en. -->
+<resources>
+    <string name="app_name" translatable="false">AvoraSport</string>
+    <string name="tile_label">AvoraSport heute</string>
+
+    <string name="today">Heute</string>
+    <string name="kcal">kcal</string>
+    <string name="of_kcal">von %1$s kcal</string>
+    <string name="liters">Liter</string>
+    <string name="of_liters">von %1$s l</string>
+    <string name="add_water">+%1$d ml Wasser</string>
+    <string name="water_added">Wasser eingetragen</string>
+    <string name="phone_not_connected">Handy nicht verbunden</string>
+
+    <string name="workout_running">Training läuft</string>
+    <string name="free_workout">Freies Training</string>
+    <string name="set_of">Satz %1$d von %2$d</string>
+    <string name="set_n">Satz %1$d</string>
+    <string name="round_of">Runde %1$d von %2$d</string>
+    <string name="reps_at_weight">%1$s × %2$s kg</string>
+    <string name="reps_only">%1$s Wdh.</string>
+    <string name="set_done">Satz erledigt</string>
+    <string name="next_exercise">Nächste Übung</string>
+    <string name="rest">Pause</string>
+    <string name="up_next">Als Nächstes: %1$s</string>
+    <string name="skip_rest">Überspringen</string>
+    <string name="kcal_burned">%1$d kcal verbrannt</string>
+    <string name="workout_finished">Training geschafft!</string>
+    <string name="finish_on_phone">Zum Abschließen auf dem Handy tippen.</string>
+
+    <string name="tile_kcal_of">%1$s / %2$s kcal</string>
+    <string name="tile_kcal">%1$s kcal</string>
+    <string name="tile_water_of">💧 %1$s / %2$s l</string>
+    <string name="tile_water">💧 %1$s l</string>
+</resources>

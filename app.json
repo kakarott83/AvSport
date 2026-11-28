@@ -87,6 +87,7 @@
         }
       ],
       "./plugins/withHealthConnectPermissionDelegate",
+      "./plugins/withWearModule",
       "react-native-health",
       "expo-apple-authentication",
       "expo-font"

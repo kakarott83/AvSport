@@ -8,6 +8,7 @@ import { FeedbackFab } from '@/components/FeedbackFab';
 import { WhatsNewModal } from '@/components/WhatsNewModal';
 import { useTranslation } from '@/lib/i18n';
 import { sanitizeMealReminderSettings } from '@/lib/mealReminder';
+import { startWearSync } from '@/lib/wearSync';
 import { MEAL_REMINDER_TAG, syncMealReminder } from '@/services/notifications/mealReminderService';
 import { supabase } from '@/services/supabaseClient';
 
@@ -28,6 +29,12 @@ export default function AppLayout() {
     handledResponse.current = request.identifier + lastResponse.notification.date;
     router.push({ pathname: '/(app)/(tabs)/nutrition', params: { dayLog: String(Date.now()) } });
   }, [ready, lastResponse]);
+
+  // Wear-OS-Uhr: liegengebliebene Uhr-Eingaben speichern + auf neue reagieren
+  useEffect(() => {
+    if (!ready) return;
+    return startWearSync();
+  }, [ready]);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {

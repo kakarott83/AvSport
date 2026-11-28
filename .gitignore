@@ -54,3 +54,8 @@ app-example
 
 # Claude Code local settings (can contain tokens in allowed-command strings)
 .claude/settings.local.json
+
+# Gradle-Build-Ausgaben der Wear-App und lokaler Native-Module
+wear/build/
+wear/.gradle/
+modules/*/android/build/
