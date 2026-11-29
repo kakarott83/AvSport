@@ -55,6 +55,7 @@
     <nav class="tabs">
       <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
       <button class="tab-btn" data-tab="usage">Nutzer &amp; Limits</button>
+      <button class="tab-btn" data-tab="finance">Finanzen</button>
       <button class="tab-btn" data-tab="defaults">Standard-Limits</button>
       <button class="tab-btn" data-tab="tips">Tipps</button>
       <button class="tab-btn" data-tab="feedback">Feedback</button>
@@ -93,6 +94,14 @@
           <button id="dashboard-refresh" class="btn-secondary">Aktualisieren</button>
         </div>
         <div id="dashboard-content" class="loading">Lade…</div>
+      </section>
+
+      <section id="tab-finance" class="tab-panel">
+        <div class="toolbar">
+          <span class="muted">Einnahmen, KI-Kosten und Kostenbremse. Gemini und Stores rechnen in $, Ergebnis in € umgerechnet.</span>
+          <button id="finance-refresh" class="btn-secondary">Aktualisieren</button>
+        </div>
+        <div id="finance-content" class="loading">Lade…</div>
       </section>
 
       <section id="tab-defaults" class="tab-panel">
