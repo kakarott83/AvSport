@@ -17,9 +17,11 @@ import { useTranslation } from '@/lib/i18n';
 type Props = {
   /** Nach erfolgreichem Koppeln (z. B. um Ziele sofort hochzuladen). */
   onPaired?: () => void;
+  /** Code-Feld fokussiert — der Screen scrollt es über die Tastatur. */
+  onInputFocus?: () => void;
 };
 
-export function GarminConnect({ onPaired }: Props) {
+export function GarminConnect({ onPaired, onInputFocus }: Props) {
   const { t, locale } = useTranslation();
   const [devices, setDevices] = useState<GarminDevice[] | null>(null);
   const [code, setCode] = useState('');
@@ -110,6 +112,7 @@ export function GarminConnect({ onPaired }: Props) {
           autoCorrect={false}
           maxLength={8}
           onSubmitEditing={claim}
+          onFocus={onInputFocus}
         />
         <TouchableOpacity
           style={[styles.claimBtn, (cleanCode.length !== 6 || busy) && styles.disabled]}

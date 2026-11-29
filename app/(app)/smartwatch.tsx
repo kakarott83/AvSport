@@ -7,8 +7,18 @@
  * Erkennt die App eine verbundene Uhr, ist die passende Marke vorausgewählt.
  */
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 import { GarminConnect } from '@/components/GarminConnect';
 import { WearWatchSetting } from '@/components/WearWatchSetting';
@@ -78,8 +88,25 @@ export default function SmartwatchScreen() {
 
   const health = Platform.OS === 'ios' ? t('smartwatch.healthIos') : t('smartwatch.healthAndroid');
 
+  // Code-Eingabe (Garmin) liegt unten — beim Fokussieren über die Tastatur scrollen
+  const scrollRef = useRef<ScrollView>(null);
+  function scrollToInput() {
+    const scroll = () => scrollRef.current?.scrollToEnd({ animated: true });
+    const sub = Keyboard.addListener('keyboardDidShow', () => {
+      sub.remove();
+      scroll();
+    });
+    setTimeout(() => { sub.remove(); scroll(); }, 400);
+  }
+
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.scroll}>
+    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <ScrollView
+      ref={scrollRef}
+      style={styles.root}
+      contentContainerStyle={styles.scroll}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.question}>{t('smartwatch.question')}</Text>
       <Text style={styles.intro}>{t('smartwatch.intro')}</Text>
 
@@ -139,7 +166,7 @@ export default function SmartwatchScreen() {
       {brand === 'garmin' && (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('garmin.title')}</Text>
-          <GarminConnect />
+          <GarminConnect onInputFocus={scrollToInput} />
           <Text style={[styles.body, styles.footnote]}>{t('garmin.healthHint', { health })}</Text>
         </View>
       )}
@@ -158,6 +185,7 @@ export default function SmartwatchScreen() {
         </View>
       )}
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
