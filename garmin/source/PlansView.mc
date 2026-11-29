@@ -61,12 +61,12 @@ class PlansLoadingView extends WatchUi.View {
     }
 }
 
-class PlansMenuDelegate extends WatchUi.Menu2InputDelegate {
+class PlansMenuDelegate extends DarkMenuDelegate {
 
     var mPlans as Array;
 
     function initialize(plans as Array) {
-        Menu2InputDelegate.initialize();
+        DarkMenuDelegate.initialize(1);
         mPlans = plans;
     }
 
@@ -87,12 +87,12 @@ class PlansMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
-class DayMenuDelegate extends WatchUi.Menu2InputDelegate {
+class DayMenuDelegate extends DarkMenuDelegate {
 
     var mPlanId as String;
 
     function initialize(planId as String) {
-        Menu2InputDelegate.initialize();
+        DarkMenuDelegate.initialize(1);
         mPlanId = planId;
     }
 

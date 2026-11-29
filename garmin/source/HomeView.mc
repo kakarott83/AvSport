@@ -1,6 +1,8 @@
 import Toybox.ActivityMonitor;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
+import Toybox.System;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
@@ -11,6 +13,15 @@ class HomeView extends WatchUi.View {
     var mStatus as String? = null;
     var mBusy as Boolean = false;
     var mPollTimer as Timer.Timer? = null;
+
+    // Ring-Details: welcher Ring angetippt wurde (0 kcal, 1 Schritte, 2 Protein, 3 Wasser; -1 keiner)
+    var mSelected as Number = -1;
+    var mSelectTimer as Timer.Timer? = null;
+    // Geometrie der Ringe (aus onUpdate) für die Treffer-Erkennung
+    var mCx as Number = 0;
+    var mCy as Number = 0;
+    var mOuter as Number = 0;
+    var mGap as Number = 0;
 
     function initialize() {
         View.initialize();
@@ -91,6 +102,46 @@ class HomeView extends WatchUi.View {
         }
     }
 
+    // Welcher Ring liegt unter (x, y)? Auch die Legende zählt. -1 = keiner (Mitte, Rand)
+    function ringAt(x as Number, y as Number) as Number {
+        if (mGap <= 0) {
+            return -1;
+        }
+        var w = System.getDeviceSettings().screenWidth;
+        var h = System.getDeviceSettings().screenHeight;
+        if (y >= (h * 76) / 100 && y <= (h * 94) / 100) {
+            var row = y < (h * 85) / 100 ? 0 : 1;
+            var col = x < (w * 53) / 100 ? 0 : 1;
+            return row * 2 + col;   // 0 kcal, 1 Schritte, 2 Protein, 3 Wasser
+        }
+        var dx = x - mCx;
+        var dy = y - mCy;
+        var d = Math.sqrt(dx * dx + dy * dy).toNumber();
+        for (var i = 0; i < 4; i++) {
+            var r = mOuter - i * mGap;
+            if ((d - r).abs() <= mGap / 2 + 2) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    function showRing(index as Number) as Void {
+        mSelected = index;
+        if (mSelectTimer == null) {
+            mSelectTimer = new Timer.Timer();
+        } else {
+            (mSelectTimer as Timer.Timer).stop();
+        }
+        (mSelectTimer as Timer.Timer).start(method(:clearRing), 4000, false);
+        WatchUi.requestUpdate();
+    }
+
+    function clearRing() as Void {
+        mSelected = -1;
+        WatchUi.requestUpdate();
+    }
+
     function isPaired() as Boolean {
         return Store.token() != null && Store.code() == null && Store.summary() != null;
     }
@@ -153,11 +204,45 @@ class HomeView extends WatchUi.View {
         var outer = (w * 31) / 100;
         var ring = w / 28;      // Ringbreite
         var gap = ring + 3;
+        mCx = cx;
+        mCy = cy;
+        mOuter = outer;
+        mGap = gap;
 
         Rings.draw(dc, cx, cy, outer, ring, Rings.ratio(kcal, kcalGoal), Rings.COLOR_KCAL, Rings.TRACK_KCAL);
         Rings.draw(dc, cx, cy, outer - gap, ring, Rings.ratio(steps, stepGoal), Rings.COLOR_STEPS, Rings.TRACK_STEPS);
         Rings.draw(dc, cx, cy, outer - 2 * gap, ring, Rings.ratio(protein, proteinGoal), Rings.COLOR_PROTEIN, Rings.TRACK_PROTEIN);
         Rings.draw(dc, cx, cy, outer - 3 * gap, ring, Rings.ratio(water, waterGoal), Rings.COLOR_WATER, Rings.TRACK_WATER);
+
+        // Ring angetippt → dessen Stand in der Mitte statt „Noch X kcal“
+        if (mSelected >= 0) {
+            var labels = ["kcal", WatchUi.loadResource(Rez.Strings.Steps), WatchUi.loadResource(Rez.Strings.Protein),
+                WatchUi.loadResource(Rez.Strings.Water)];
+            var colors = [Rings.COLOR_KCAL, Rings.COLOR_STEPS, Rings.COLOR_PROTEIN, Rings.COLOR_WATER];
+            var value;
+            var unit;
+            if (mSelected == 0) {
+                value = kcal.format("%d"); unit = kcalGoal > 0 ? "/ " + kcalGoal.format("%d") : "";
+            } else if (mSelected == 1) {
+                value = steps.format("%d"); unit = stepGoal > 0 ? "/ " + stepGoal.format("%d") : "";
+            } else if (mSelected == 2) {
+                value = protein.format("%d") + " g"; unit = proteinGoal > 0 ? "/ " + proteinGoal.format("%d") + " g" : "";
+            } else {
+                value = Store.liters(water) + " l"; unit = waterGoal > 0 ? "/ " + Store.liters(waterGoal) + " l" : "";
+            }
+            var color = colors[mSelected] as Number;
+            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, cy - (h * 6) / 100, Graphics.FONT_XTINY, labels[mSelected] as String,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, cy + (h * 1) / 100, Graphics.FONT_SMALL, value,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.setColor(Rings.MUTED, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, cy + (h * 7) / 100, Graphics.FONT_XTINY, unit,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            drawLegend(dc, w, h);
+            return;
+        }
 
         // Mitte: „NOCH / 1234 / kcal“ wie in der App
         var remaining = kcalGoal - kcal;
@@ -171,7 +256,11 @@ class HomeView extends WatchUi.View {
         dc.drawText(cx, cy + (h * 7) / 100, Graphics.FONT_XTINY, "kcal",
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        // Legende wie in der App: wofür stehen die Ringe?
+        drawLegend(dc, w, h);
+    }
+
+    // Legende wie in der App: wofür stehen die Ringe?
+    function drawLegend(dc as Graphics.Dc, w as Number, h as Number) as Void {
         var y1 = (h * 81) / 100;
         var y2 = (h * 89) / 100;
         drawLegendItem(dc, (w * 32) / 100, y1, Rings.COLOR_KCAL, "kcal");
@@ -190,20 +279,50 @@ class HomeView extends WatchUi.View {
 }
 
 // Tippen / START: Menü mit Wasser, Training, Aktualisieren.
-class HomeDelegate extends WatchUi.BehaviorDelegate {
+class HomeDelegate extends PageDelegate {
 
     var mView as HomeView;
 
     function initialize(view as HomeView) {
-        BehaviorDelegate.initialize();
+        PageDelegate.initialize();
         mView = view;
     }
 
-    function onSelect() as Boolean {
+    // Auf der Startseite: Logo-Tipp ignorieren (verhindert, dass der Tipp, der
+    // gerade zurückgeführt hat, hier gleich wieder das Menü öffnet).
+    function goHome() as Boolean {
+        return true;
+    }
+
+    // Zurück-Taste / Wischen: Widget normal verlassen
+    function onKey(event as WatchUi.KeyEvent) as Boolean {
+        if (event.getKey() == WatchUi.KEY_ESC) {
+            return false;
+        }
+        return PageDelegate.onKey(event);
+    }
+
+    function onSwipe(event as WatchUi.SwipeEvent) as Boolean {
+        return false;
+    }
+
+    function onAction() as Boolean {
         return openMenu();
     }
 
+    // Tippen auf einen Ring → dessen Stand; sonst (Mitte, Legende) → Menü
     function onTap(event as WatchUi.ClickEvent) as Boolean {
+        if (Ui.isLogoTap(event)) {
+            return true;
+        }
+        if (mView.isPaired()) {
+            var xy = event.getCoordinates();
+            var ring = mView.ringAt(xy[0], xy[1]);
+            if (ring >= 0) {
+                mView.showRing(ring);
+                return true;
+            }
+        }
         return openMenu();
     }
 
@@ -227,12 +346,12 @@ class HomeDelegate extends WatchUi.BehaviorDelegate {
     }
 }
 
-class HomeMenuDelegate extends WatchUi.Menu2InputDelegate {
+class HomeMenuDelegate extends DarkMenuDelegate {
 
     var mView as HomeView;
 
     function initialize(view as HomeView) {
-        Menu2InputDelegate.initialize();
+        DarkMenuDelegate.initialize(1);
         mView = view;
     }
 

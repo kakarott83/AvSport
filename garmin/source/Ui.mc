@@ -99,6 +99,50 @@ module Ui {
         return y;
     }
 
+    // Größte Schrift (ab `fonts[0]`), in die der Text passt; sonst kleinste + „…“.
+    // Liefert [font, text].
+    function fitText(dc as Graphics.Dc, text as String, maxWidth as Number, fonts as Array) as Array {
+        for (var i = 0; i < fonts.size(); i++) {
+            if (dc.getTextWidthInPixels(text, fonts[i] as Graphics.FontType) <= maxWidth) {
+                return [fonts[i], text];
+            }
+        }
+        var font = fonts[fonts.size() - 1] as Graphics.FontType;
+        var cut = text;
+        while (cut.length() > 1 && dc.getTextWidthInPixels(cut + "…", font) > maxWidth) {
+            cut = cut.substring(0, cut.length() - 1);
+        }
+        return [font, cut + "…"];
+    }
+
+    // Text an einem Leerzeichen (nahe der Mitte) auf zwei Zeilen verteilen, wenn
+    // beide Zeilen in `font` passen. Sonst null.
+    function splitTwoLines(dc as Graphics.Dc, text as String, maxWidth as Number,
+            font as Graphics.FontType) as Array? {
+        var best = null;
+        var bestDiff = 9999;
+        var idx = text.find(" ");
+        var offset = 0;
+        while (idx != null) {
+            var pos = offset + idx;
+            var a = text.substring(0, pos);
+            var b = text.substring(pos + 1, text.length());
+            var wa = dc.getTextWidthInPixels(a, font);
+            var wb = dc.getTextWidthInPixels(b, font);
+            if (wa <= maxWidth && wb <= maxWidth) {
+                var diff = (wa - wb).abs();
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    best = [a, b];
+                }
+            }
+            offset = pos + 1;
+            var rest = text.substring(offset, text.length());
+            idx = rest.find(" ");
+        }
+        return best;
+    }
+
     function formatSeconds(total as Number) as String {
         if (total < 0) {
             total = 0;

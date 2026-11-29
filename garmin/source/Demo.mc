@@ -20,9 +20,9 @@ function seedDemo() as Void {
 (:demo)
 function demoPlans() as Array {
     return [
-        { "id" => "p1", "title" => "Oberkörper Kraft", "circuit" => false,
+        { "id" => "p1", "title" => "4-Wochen Ganzkörper-Kraftplan", "circuit" => false,
           "days" => [{ "id" => "d1", "label" => "Tag A – Push" }, { "id" => "d2", "label" => "Tag B – Pull" }] },
-        { "id" => "p2", "title" => "HIIT Zirkel", "circuit" => true, "days" => [] }
+        { "id" => "p2", "title" => "2-Wochen Oberkörper-Plan", "circuit" => true, "days" => [] }
     ];
 }
 

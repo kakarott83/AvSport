@@ -10,8 +10,8 @@ class DarkMenu extends WatchUi.CustomMenu {
     var mHeading as String;
 
     function initialize(title as String) {
-        CustomMenu.initialize(110, Graphics.COLOR_BLACK, {
-            :focusItemHeight => 130,
+        CustomMenu.initialize(140, Graphics.COLOR_BLACK, {
+            :focusItemHeight => 160,
             :titleItemHeight => 110
         });
         mHeading = title;
@@ -25,6 +25,24 @@ class DarkMenu extends WatchUi.CustomMenu {
         dc.setColor(0x8A8A8A, Graphics.COLOR_TRANSPARENT);
         dc.drawText(dc.getWidth() / 2, dc.getHeight() - 22, Graphics.FONT_XTINY, mHeading,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+}
+
+// Menü-Delegate: Tippen auf Logo/Titel → immer zur Startseite.
+// depth = wie viele Ansichten über der Startseite liegen (Menü mitgezählt).
+class DarkMenuDelegate extends WatchUi.Menu2InputDelegate {
+
+    var mDepth as Number;
+
+    function initialize(depth as Number) {
+        Menu2InputDelegate.initialize();
+        mDepth = depth;
+    }
+
+    function onTitle() as Void {
+        for (var i = 0; i < mDepth; i++) {
+            WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        }
     }
 }
 
@@ -46,28 +64,52 @@ class DarkMenuItem extends WatchUi.CustomMenuItem {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var focused = isFocused();
+        // Sichtbare Breite auf dem runden Display (Mitte) — Text bleibt darin
+        var boxW = (w * 82) / 100;
+        var boxX = (w - boxW) / 2;
+        var textW = boxW - 24;
 
         if (focused) {
-            // Abgerundeter Rahmen in der Akzentfarbe
             dc.setColor(0x1E1E1E, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(w / 8, 6, (w * 3) / 4, h - 12, 18);
-            dc.setPenWidth(2);
+            dc.fillRoundedRectangle(boxX, 4, boxW, h - 8, 22);
+            dc.setPenWidth(3);
             dc.setColor(mAccent, Graphics.COLOR_TRANSPARENT);
-            dc.drawRoundedRectangle(w / 8, 6, (w * 3) / 4, h - 12, 18);
+            dc.drawRoundedRectangle(boxX, 4, boxW, h - 8, 22);
             dc.setPenWidth(1);
         }
 
-        var cy = h / 2;
-        if (mSubText != null) {
-            cy = h / 2 - 14;
+        var fonts = focused
+            ? [Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY]
+            : [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+        // Passt der Name nicht in eine Zeile der Startschrift → zwei Zeilen statt kürzen
+        var font = fonts[0] as Graphics.FontType;
+        var lines = [mText];
+        if (dc.getTextWidthInPixels(mText, font) > textW) {
+            var two = Ui.splitTwoLines(dc, mText, textW, fonts[1] as Graphics.FontType);
+            if (two != null) {
+                font = fonts[1] as Graphics.FontType;
+                lines = two;
+            } else {
+                var fit = Ui.fitText(dc, mText, textW, fonts);
+                font = fit[0] as Graphics.FontType;
+                lines = [fit[1]];
+            }
         }
+        var lineH = dc.getFontHeight(font);
+        var labelH = lineH * lines.size();
+        var subH = mSubText != null ? dc.getFontHeight(Graphics.FONT_XTINY) : 0;
+        var gap = mSubText != null ? 2 : 0;
+        // Name + Unterzeile als Block vertikal zentrieren
+        var top = (h - labelH - gap - subH) / 2;
+
         dc.setColor(focused ? Graphics.COLOR_WHITE : 0xAAAAAA, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, cy, focused ? Graphics.FONT_MEDIUM : Graphics.FONT_SMALL, mText,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        for (var i = 0; i < lines.size(); i++) {
+            dc.drawText(w / 2, top + i * lineH, font, lines[i] as String, Graphics.TEXT_JUSTIFY_CENTER);
+        }
         if (mSubText != null) {
+            var sub = Ui.fitText(dc, mSubText as String, textW, [Graphics.FONT_XTINY]);
             dc.setColor(focused ? mAccent : 0x666666, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2, cy + 30, Graphics.FONT_XTINY, mSubText as String,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(w / 2, top + labelH + gap, Graphics.FONT_XTINY, sub[1] as String, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 }

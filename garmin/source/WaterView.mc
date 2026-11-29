@@ -98,12 +98,12 @@ class WaterDelegate extends PageDelegate {
     }
 }
 
-class WaterAmountDelegate extends WatchUi.Menu2InputDelegate {
+class WaterAmountDelegate extends DarkMenuDelegate {
 
     var mView as WaterView;
 
     function initialize(view as WaterView) {
-        Menu2InputDelegate.initialize();
+        DarkMenuDelegate.initialize(2);
         mView = view;
     }
 
