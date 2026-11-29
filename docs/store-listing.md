@@ -14,7 +14,7 @@ Stand: 29.11.2026. Gilt für Google Play; die meisten Texte passen auch für App
 
 ## Store-Eintrag
 
-**App-Name** (max. 30): `AvoraSport – Fitness & Ernährung`
+**App-Name** (max. 30): `AvoraSport Fitness & Ernährung`
 
 **Kurzbeschreibung DE** (max. 80):
 `Trainingspläne, Kalorien-Scanner per Foto, Wasser & Zyklus – mit KI.`
@@ -178,3 +178,88 @@ In der App ein eigenes Konto registrieren, z. B. `review@milan-muc.de` (Postfach
 - Feedback-Kanal: support@milan-muc.de
 - Release: AAB hochladen, Versionsname `1.0.0 (3)`
 - Nach der Freigabe den **Einladungslink** an die Tester schicken. Die 14 Tage zählen ab Teilnahme von 12 Testern.
+
+---
+
+# Apple App Store
+
+## App-Informationen
+| Feld | DE | EN |
+|---|---|---|
+| Name (max. 30) | `AvoraSport` | `AvoraSport` |
+| Untertitel (max. 30) | `Training & Kalorien mit KI` | `Workouts & calories with AI` |
+| Primäre Kategorie | Gesundheit und Fitness | |
+| Sekundäre Kategorie | Essen und Trinken | |
+| Inhaltsrechte | „Enthält keine Inhalte Dritter“ | |
+
+**Altersfreigabe:** alle Fragen „Nein/Keine“, bei Gesundheits-/Wellness-Themen „Ja“ (keine medizinische Behandlung). Unter „Altersfreigabe überschreiben“ **16+** wählen, passend zu Datenschutz und Nutzungsbedingungen.
+
+## Version 1.0 (Produktseite)
+**Werbetext DE (max. 170):** `Neu: 10 KI-Aktionen pro Monat gratis – Essen fotografieren, Kalorien sehen, Trainingsplan per KI erstellen.`
+**Promotional text EN:** `New: 10 free AI actions per month – snap your meal, see the calories, get an AI training plan.`
+
+**Schlüsselwörter DE (max. 100):** `Kalorienzähler,Fitness,Trainingsplan,Ernährung,Diät,Protein,Wasser,Periode,Zyklus,Workout,Abnehmen`
+**Keywords EN:** `calorie counter,fitness,workout,training plan,nutrition,diet,protein,water,period,cycle,weight loss`
+
+**Support-URL:** `https://milan-muc.de/avorasport/impressum.html`
+**Copyright:** `2026 Michael Lange`
+
+**Beschreibung DE:** wie Google (oben), aber mit diesen zwei Abschnitten statt „ZYKLUS“ und „GERÄTE“:
+
+```
+ZYKLUS (optional)
+• Periodenkalender mit Prognose und fruchtbaren Tagen
+• Import aus Apple Health, wenn du es erlaubst
+
+APPLE HEALTH & GERÄTE
+• Schritte und Aktivitätskalorien aus Apple Health (nur lesen)
+• Smartwatch: Garmin, dazu Apple Watch als Beta
+```
+
+und am Ende zusätzlich:
+
+```
+Abos verlängern sich automatisch, sofern sie nicht mindestens 24 Stunden vor Ablauf in den Einstellungen deines Apple-Accounts gekündigt werden.
+Nutzungsbedingungen: https://milan-muc.de/avorasport/nutzungsbedingungen.html
+Datenschutz: https://milan-muc.de/avorasport/datenschutz.html
+```
+
+**Description EN:** wie Google EN, mit
+
+```
+CYCLE (optional)
+• Period calendar with prediction and fertile days
+• Import from Apple Health if you allow it
+
+APPLE HEALTH & DEVICES
+• Steps and active calories from Apple Health (read only)
+• Smartwatch: Garmin, plus Apple Watch in beta
+```
+
+und
+
+```
+Subscriptions renew automatically unless cancelled at least 24 hours before the end of the period in your Apple account settings.
+Terms of use: https://milan-muc.de/avorasport/nutzungsbedingungen.html
+Privacy: https://milan-muc.de/avorasport/datenschutz.html
+```
+
+## App-Prüfungsinformationen
+- Anmeldung erforderlich: Ja → Demo-Konto (Benutzername/Passwort)
+- Kontakt: Michael Lange, support@milan-muc.de, Telefonnummer aus dem Händlerstatus
+- Hinweise:
+
+```
+AvoraSport is a fitness and nutrition tracker. Please sign in with the demo account above (email + password on the start screen).
+
+- AI features (food photo scanner, AI training plan, AI meal plan) are available with 10 free actions per month; the demo account has a higher limit.
+- Subscriptions and AI packs are on Profile → AvoraSport Premium (or appear automatically when the free actions are used up).
+- Apple Health: Profile → Devices → Apple Health. The app only reads steps, active energy and (optionally) menstrual flow/ovulation tests; it never writes.
+- Cycle tracking is optional and not a contraception method.
+- Apple Watch app is marked as beta.
+- Account deletion: Profile → Delete account.
+```
+
+## Preise und Verfügbarkeit
+- Preis: **Kostenlos**
+- Verfügbarkeit: alle Länder **außer China (Festland)**
