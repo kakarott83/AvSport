@@ -153,6 +153,3 @@ private struct FinishedView: View {
     }
 }
 
-private func formatSeconds(_ total: Int) -> String {
-    String(format: "%d:%02d", total / 60, total % 60)
-}

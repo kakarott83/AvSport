@@ -45,9 +45,40 @@ final class WatchStore: NSObject, ObservableObject {
         }
     }
 
+    /// Zugang zu watch-api (Trainingspläne, Sätze, Wasser) — kommt vom iPhone.
+    var apiToken: String? { summary.apiToken }
+
     // MARK: - Aktionen
 
     func addWater(_ ml: Int) {
+        // Mit Token direkt speichern (klappt auch, wenn die iPhone-App zu ist)
+        if let token = apiToken {
+            var s = summary.forToday()
+            s.waterMl += ml
+            setSummary(s)
+            WKInterfaceDevice.current().play(.success)
+            Task {
+                do {
+                    if let total = try await WatchApi.addWater(ml, token: token) {
+                        var updated = self.summary.forToday()
+                        updated.waterMl = total
+                        self.setSummary(updated)
+                    }
+                } catch {
+                    // Server nicht erreichbar → über das iPhone nachreichen
+                    self.queueWaterViaPhone(ml)
+                }
+            }
+            return
+        }
+        queueWaterViaPhone(ml)
+        var s = summary.forToday()
+        s.waterMl += ml
+        setSummary(s)
+        WKInterfaceDevice.current().play(.success)
+    }
+
+    private func queueWaterViaPhone(_ ml: Int) {
         let payload = message(WatchPaths.waterAdd, data: "{\"ml\":\(ml)}")
         let session = WCSession.default
         guard session.activationState == .activated else { return }
@@ -59,10 +90,6 @@ final class WatchStore: NSObject, ObservableObject {
         } else {
             session.transferUserInfo(payload)
         }
-        var s = summary.forToday()
-        s.waterMl += ml
-        setSummary(s)
-        WKInterfaceDevice.current().play(.success)
     }
 
     /// Trainings-Befehle nur bei bestehender Verbindung — veraltete Befehle wären schädlich.

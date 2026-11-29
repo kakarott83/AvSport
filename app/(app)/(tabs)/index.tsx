@@ -624,10 +624,15 @@ export default function HomeScreen() {
       kcalGoal: Math.round(currentGoal),
       waterMl: water.consumedMl,
       waterGoalMl: water.goalMl,
+      proteinG: Math.round(todayProtein),
+      proteinGoalG: Math.round(proteinGoal),
+      steps: healthSteps,
+      stepGoal,
     });
     // Garmin (watch-api): nur die Ziele — Ist-Werte zählt der Server selbst
     void syncWatchGoals(currentGoal, water.goalMl, proteinGoal);
-  }, [loading, water.loading, todayKcal, currentGoal, water.consumedMl, water.goalMl, proteinGoal, wearTick]);
+  }, [loading, water.loading, todayKcal, currentGoal, water.consumedMl, water.goalMl, proteinGoal, todayProtein,
+      healthSteps, stepGoal, wearTick]);
 
   // ── Data fetch ──────────────────────────────────────────────────────────────
 

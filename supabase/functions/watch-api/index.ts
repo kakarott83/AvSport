@@ -11,6 +11,11 @@
  *   2. App:  { action: 'pair_claim', code } + User-JWT    → { ok, deviceName }
  *   3. Uhr:  Anfragen mit Header X-Watch-Token: <token>
  *
+ * Direkt (Apple Watch): Das iPhone ist eingeloggt und reicht den Token per
+ * WatchConnectivity weiter — kein Code nötig:
+ *   App:  { action: 'pair_direct', platform: 'apple', deviceName? } + User-JWT → { token }
+ *         Ersetzt einen früheren Token derselben Plattform + Gerätename.
+ *
  * Uhr-Aktionen (X-Watch-Token):
  *   { action: 'summary', tzOffsetMin }        → { paired, code?, kcalEaten, kcalGoal, proteinG,
  *                                                 proteinGoalG, waterMl, waterGoalMl }
@@ -152,6 +157,33 @@ Deno.serve(async (req) => {
         .is('user_id', null);
       if (error) throw error;
       return json({ ok: true, deviceName: link.device_name });
+    }
+
+    // ── 2b. App holt einen Token direkt (Apple Watch) ──────────────────────
+    if (action === 'pair_direct') {
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+      });
+      const { data: { user } } = await userClient.auth.getUser();
+      if (!user) return json({ error: 'Nicht angemeldet.', code: 'unauthenticated' }, 401);
+
+      const platform = body.platform === 'wearos' ? 'wearos' : 'apple';
+      const deviceName = cleanDeviceName(body.deviceName) ?? (platform === 'apple' ? 'Apple Watch' : 'Wear OS');
+      // Alten Token derselben Uhr ersetzen (z. B. nach Neuinstallation)
+      await admin.from('watch_links').delete()
+        .eq('user_id', user.id).eq('platform', platform).eq('device_name', deviceName);
+
+      const token = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+      const now = new Date().toISOString();
+      const { error } = await admin.from('watch_links').insert({
+        user_id: user.id,
+        platform,
+        token_hash: await sha256Hex(token),
+        device_name: deviceName,
+        claimed_at: now,
+      });
+      if (error) throw error;
+      return json({ token });
     }
 
     // ── 3. Uhr-Anfragen mit Token ───────────────────────────────────────────

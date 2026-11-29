@@ -16,16 +16,54 @@ struct DailySummary: Codable, Equatable {
     var kcalGoal: Int
     var waterMl: Int
     var waterGoalMl: Int
+    var proteinG: Int
+    var proteinGoalG: Int
+    var steps: Int
+    var stepGoal: Int
+    /// Zugang zu watch-api (vom iPhone, siehe lib/wearSync.ts → ensureApiToken)
+    var apiToken: String?
 
-    static var empty: DailySummary {
-        DailySummary(date: DailySummary.todayKey(), kcalEaten: 0, kcalGoal: 0, waterMl: 0, waterGoalMl: 0)
+    init(date: String, kcalEaten: Int = 0, kcalGoal: Int = 0, waterMl: Int = 0, waterGoalMl: Int = 0,
+         proteinG: Int = 0, proteinGoalG: Int = 0, steps: Int = 0, stepGoal: Int = 0, apiToken: String? = nil) {
+        self.date = date
+        self.kcalEaten = kcalEaten
+        self.kcalGoal = kcalGoal
+        self.waterMl = waterMl
+        self.waterGoalMl = waterGoalMl
+        self.proteinG = proteinG
+        self.proteinGoalG = proteinGoalG
+        self.steps = steps
+        self.stepGoal = stepGoal
+        self.apiToken = apiToken
     }
 
-    /// Werte von gestern zählen heute nicht mehr.
+    enum CodingKeys: String, CodingKey {
+        case date, kcalEaten, kcalGoal, waterMl, waterGoalMl, proteinG, proteinGoalG, steps, stepGoal, apiToken
+    }
+
+    // Tolerant: ältere iPhone-Versionen schicken nicht alle Felder.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        date = (try? c.decode(String.self, forKey: .date)) ?? DailySummary.todayKey()
+        kcalEaten = (try? c.decode(Int.self, forKey: .kcalEaten)) ?? 0
+        kcalGoal = (try? c.decode(Int.self, forKey: .kcalGoal)) ?? 0
+        waterMl = (try? c.decode(Int.self, forKey: .waterMl)) ?? 0
+        waterGoalMl = (try? c.decode(Int.self, forKey: .waterGoalMl)) ?? 0
+        proteinG = (try? c.decode(Int.self, forKey: .proteinG)) ?? 0
+        proteinGoalG = (try? c.decode(Int.self, forKey: .proteinGoalG)) ?? 0
+        steps = (try? c.decode(Int.self, forKey: .steps)) ?? 0
+        stepGoal = (try? c.decode(Int.self, forKey: .stepGoal)) ?? 0
+        apiToken = try? c.decode(String.self, forKey: .apiToken)
+    }
+
+    static var empty: DailySummary { DailySummary(date: DailySummary.todayKey()) }
+
+    /// Werte von gestern zählen heute nicht mehr (Ziele und Token bleiben).
     func forToday() -> DailySummary {
         let today = DailySummary.todayKey()
         if date == today { return self }
-        return DailySummary(date: today, kcalEaten: 0, kcalGoal: kcalGoal, waterMl: 0, waterGoalMl: waterGoalMl)
+        return DailySummary(date: today, kcalGoal: kcalGoal, waterGoalMl: waterGoalMl,
+                            proteinGoalG: proteinGoalG, stepGoal: stepGoal, apiToken: apiToken)
     }
 
     static func todayKey() -> String {
@@ -40,6 +78,38 @@ struct DailySummary: Codable, Equatable {
         guard let data = json?.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(DailySummary.self, from: data)
     }
+}
+
+// MARK: - Trainingspläne (watch-api)
+
+struct PlanDay: Decodable, Identifiable, Hashable {
+    var id: String
+    var label: String
+}
+
+struct PlanSummary: Decodable, Identifiable, Hashable {
+    var id: String
+    var title: String
+    var circuit: Bool
+    var days: [PlanDay]
+}
+
+struct PlanExercise: Decodable, Hashable {
+    var name: String
+    var sets: Int
+    var reps: Int
+    var duration: Int
+    var weight: Double
+    var rest: Int
+}
+
+struct PlanDetail: Decodable {
+    var title: String
+    var circuit: Bool
+    var rounds: Int
+    var restEx: Int
+    var restRound: Int
+    var exercises: [PlanExercise]
 }
 
 /// Zustand des laufenden Trainings auf dem Handy (app/(app)/active-workout.tsx).

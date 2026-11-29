@@ -17,4 +17,8 @@ module.exports = () => ({
     $accent: '#00E5FF',
   },
   frameworks: ['SwiftUI', 'WatchConnectivity'],
+  // Kleines Logo oben auf jeder Seite (Image("logo"), Antippen → Startseite)
+  images: {
+    logo: '../../assets/images/Avora_Sport_Logo.png',
+  },
 });

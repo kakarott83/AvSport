@@ -17,6 +17,7 @@
  * Alles best-effort: Ohne Uhr / auf iOS passiert schlicht nichts.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 import {
   addPendingMessagesListener,
@@ -33,6 +34,7 @@ export const WEAR_HEADLESS_TASK = 'AvoraWearSync';
 
 const SUMMARY_CACHE_KEY = 'wear.summary.v1';
 const ENABLED_KEY = 'wear.enabled.v1';
+const API_TOKEN_KEY = 'wear.apiToken.v1';
 const PATH_WATER_ADD = '/avora/water/add';
 const MAX_WATER_ML = 2000; // Plausibilitätsgrenze pro Eintrag
 
@@ -42,7 +44,35 @@ export type WearDailySummary = {
   kcalGoal: number;
   waterMl: number;
   waterGoalMl: number;
+  proteinG: number;
+  proteinGoalG: number;
+  steps: number;       // vom Handy (Apple Health / Health Connect)
+  stepGoal: number;
+  /** Apple Watch: Zugang zu watch-api (Trainingspläne, Sätze speichern). */
+  apiToken?: string;
 };
+
+/**
+ * Apple Watch: Token für watch-api holen (einmal pro Gerät). Das iPhone ist
+ * eingeloggt und reicht ihn mit den Tageswerten an die Watch weiter — kein
+ * Kopplungscode nötig. Ohne Netz bleibt er leer und wird beim nächsten Mal geholt.
+ */
+async function ensureApiToken(): Promise<string | undefined> {
+  if (Platform.OS !== 'ios') return undefined;
+  try {
+    const stored = await AsyncStorage.getItem(API_TOKEN_KEY);
+    if (stored) return stored;
+    const { data, error } = await supabase.functions.invoke('watch-api', {
+      body: { action: 'pair_direct', platform: 'apple', deviceName: 'Apple Watch' },
+    });
+    if (error || typeof data?.token !== 'string') return undefined;
+    await AsyncStorage.setItem(API_TOKEN_KEY, data.token);
+    return data.token;
+  } catch (e) {
+    console.warn('[wearSync] Watch-Token nicht erhalten:', e);
+    return undefined;
+  }
+}
 
 function localDateKey(d = new Date()): string {
   const y = d.getFullYear();
@@ -136,16 +166,17 @@ export async function syncSummaryToWatch(partial: Partial<Omit<WearDailySummary,
     kcalGoal: partial.kcalGoal ?? cached?.kcalGoal ?? 0,
     waterMl: partial.waterMl ?? (sameDay ? cached!.waterMl : 0),
     waterGoalMl: partial.waterGoalMl ?? cached?.waterGoalMl ?? 0,
+    proteinG: partial.proteinG ?? (sameDay ? cached!.proteinG ?? 0 : 0),
+    proteinGoalG: partial.proteinGoalG ?? cached?.proteinGoalG ?? 0,
+    steps: partial.steps ?? (sameDay ? cached!.steps ?? 0 : 0),
+    stepGoal: partial.stepGoal ?? cached?.stepGoal ?? 0,
+    apiToken: await ensureApiToken(),
   };
 
-  if (
-    cached &&
-    sameDay &&
-    cached.kcalEaten === summary.kcalEaten &&
-    cached.kcalGoal === summary.kcalGoal &&
-    cached.waterMl === summary.waterMl &&
-    cached.waterGoalMl === summary.waterGoalMl
-  ) {
+  const keys: (keyof WearDailySummary)[] = [
+    'kcalEaten', 'kcalGoal', 'waterMl', 'waterGoalMl', 'proteinG', 'proteinGoalG', 'steps', 'stepGoal', 'apiToken',
+  ];
+  if (cached && sameDay && keys.every((k) => cached[k] === summary[k])) {
     return; // nichts Neues — Data-Layer-Traffic sparen
   }
 
@@ -162,11 +193,14 @@ async function refreshTotalsFromDb(userId: string): Promise<void> {
   const { startIso, endIso } = todayRange();
   const [water, food] = await Promise.all([
     supabase.from('water_intakes').select('ml').eq('user_id', userId).gte('created_at', startIso).lt('created_at', endIso),
-    supabase.from('food_logs').select('calories').eq('user_id', userId).gte('created_at', startIso).lt('created_at', endIso),
+    supabase.from('food_logs').select('calories, protein').eq('user_id', userId).gte('created_at', startIso).lt('created_at', endIso),
   ]);
   const partial: Partial<WearDailySummary> = {};
   if (!water.error) partial.waterMl = (water.data ?? []).reduce((sum, r: any) => sum + (r.ml ?? 0), 0);
-  if (!food.error) partial.kcalEaten = Math.round((food.data ?? []).reduce((sum, r: any) => sum + (r.calories ?? 0), 0));
+  if (!food.error) {
+    partial.kcalEaten = Math.round((food.data ?? []).reduce((sum, r: any) => sum + (r.calories ?? 0), 0));
+    partial.proteinG = Math.round((food.data ?? []).reduce((sum, r: any) => sum + (r.protein ?? 0), 0));
+  }
   await syncSummaryToWatch(partial);
 }
 
