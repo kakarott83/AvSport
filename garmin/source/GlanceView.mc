@@ -30,7 +30,7 @@ class AvoraGlanceView extends WatchUi.GlanceView {
         }
 
         dc.setColor(0x00E5FF, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(0, (h * 3) / 4, Graphics.FONT_GLANCE_NUMBER, line,
+        dc.drawText(0, (h * 3) / 4, Graphics.FONT_GLANCE, line,
             Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

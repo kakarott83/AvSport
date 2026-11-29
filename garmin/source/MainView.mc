@@ -166,8 +166,11 @@ class MainView extends WatchUi.View {
         dc.setColor(0x8A8A8A, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, (h * 22) / 100, Graphics.FONT_SMALL, WatchUi.loadResource(Rez.Strings.PairTitle) as String,
             Graphics.TEXT_JUSTIFY_CENTER);
+        // Textschrift statt FONT_NUMBER_*: Zahlen-Schriften enthalten nur Ziffern,
+        // die Buchstaben des Codes würden fehlen. Lücke in der Mitte: „K7M 4QX“.
+        var shown = code.length() == 6 ? code.substring(0, 3) + " " + code.substring(3, 6) : code;
         dc.setColor(COLOR_KCAL, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h / 2, Graphics.FONT_NUMBER_MEDIUM, code, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(w / 2, h / 2, Graphics.FONT_LARGE, shown, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         drawWrapped(dc, w / 2, (h * 64) / 100, (w * 70) / 100, WatchUi.loadResource(Rez.Strings.PairHint) as String);
     }
