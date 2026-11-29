@@ -1,0 +1,3 @@
+# Nur für Screenshots im Simulator: zeigt Beispielwerte statt Kopplungscode.
+project.manifest = manifest.xml
+base.excludeAnnotations = nodemo

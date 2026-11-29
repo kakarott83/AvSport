@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_label">AvoraSport today</string>
+
+    <string name="today">Today</string>
+    <string name="kcal">kcal</string>
+    <string name="of_kcal">of %1$s kcal</string>
+    <string name="liters">liters</string>
+    <string name="of_liters">of %1$s l</string>
+    <string name="add_water">+%1$d ml water</string>
+    <string name="water_added">Water logged</string>
+    <string name="phone_not_connected">Phone not connected</string>
+    <string name="enable_on_phone">Turn on the smartwatch in the AvoraSport app under Profile → Devices.</string>
+
+    <string name="workout_running">Workout running</string>
+    <string name="free_workout">Free workout</string>
+    <string name="set_of">Set %1$d of %2$d</string>
+    <string name="set_n">Set %1$d</string>
+    <string name="round_of">Round %1$d of %2$d</string>
+    <string name="reps_at_weight">%1$s × %2$s kg</string>
+    <string name="reps_only">%1$s reps</string>
+    <string name="set_done">Set done</string>
+    <string name="next_exercise">Next exercise</string>
+    <string name="rest">Rest</string>
+    <string name="up_next">Up next: %1$s</string>
+    <string name="skip_rest">Skip</string>
+    <string name="kcal_burned">%1$d kcal burned</string>
+    <string name="workout_finished">Workout complete!</string>
+    <string name="finish_on_phone">Tap on your phone to finish.</string>
+
+    <string name="tile_kcal_of">%1$s / %2$s kcal</string>
+    <string name="tile_kcal">%1$s kcal</string>
+    <string name="tile_water_of">💧 %1$s / %2$s l</string>
+    <string name="tile_water">💧 %1$s l</string>
+</resources>

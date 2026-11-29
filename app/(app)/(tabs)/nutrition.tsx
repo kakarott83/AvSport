@@ -27,6 +27,7 @@ import { formatNumber, getLocale, t, useTranslation } from '@/lib/i18n';
 import { buildWeekDays, computeDayTotals, type FoodLog, type WeekDay } from '@/lib/nutrition';
 import { parseDecimal, sanitizeDecimalInput } from '@/lib/profile';
 import { calculateWaterGoal } from '@/lib/waterGoal';
+import { refreshWatchTotals } from '@/lib/wearSync';
 import { supabase } from '@/services/supabaseClient';
 
 const COLOR_WATER = '#29B6F6';
@@ -446,6 +447,7 @@ export default function NutritionScreen() {
     setWeekData(buildWeekDays(dayMap));
 
     setLoading(false);
+    void refreshWatchTotals(); // neue/gelöschte Mahlzeiten → Uhr
   }
 
   useFocusEffect(useCallback(() => { loadData(); }, []));
@@ -461,6 +463,7 @@ export default function NutritionScreen() {
     const deleted = logs.find((l) => l.id === id);
     const { error } = await supabase.from('food_logs').delete().eq('id', id);
     if (error) return;
+    void refreshWatchTotals();
     setLogs((prev) => prev.filter((l) => l.id !== id));
     if (deleted) {
       const day = deleted.created_at.slice(0, 10);

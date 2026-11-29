@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["WearSyncModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.wearsync.WearSyncModule"]
+  }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Capability, über die die Handy-App erkennt, dass AvoraSport auf der Uhr installiert ist
+     (modules/wear-sync → getWatchStatus). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@array/android_wear_capabilities">
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>avora_wear_app</item>
+    </string-array>
+</resources>

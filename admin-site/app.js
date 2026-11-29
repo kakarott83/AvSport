@@ -771,6 +771,12 @@ function kpiTile(title, big, sub, extraClass = '') {
   return `<div class="card kpi ${extraClass}"><h2>${title}</h2><p class="big">${big}</p><p class="muted">${sub}</p></div>`;
 }
 
+/** Anzeigenamen für profiles.watch_brand (Profil → Smartwatch in der App). */
+const WATCH_LABELS = {
+  apple: 'Apple Watch', wearos: 'Wear OS', garmin: 'Garmin', fitbit: 'Fitbit', huawei: 'Huawei',
+  amazfit: 'Amazfit', polar: 'Polar', other: 'Andere', none: 'Keine Uhr',
+};
+
 /** Vier KPI-Bereiche aus admin_get_kpi_groups() (via admin-api "metrics"). */
 function renderKpiGroups(g) {
   if (!g) return '';
@@ -819,6 +825,10 @@ function renderKpiGroups(g) {
         `${fmtNum(n(f.food_photo_30d))} Foto · ${fmtNum(n(f.food_text_30d))} Text`)}
       ${kpiTile('Health-Sync aktiv', usersOf(f.health_sync_on),
         `eingeschaltet: Zyklus ${fmtNum(n(f.cycle_tracking_on))} · Mahlzeit-Erinnerung ${fmtNum(n(f.meal_reminder_on))} · Trink-Erinnerung ${fmtNum(n(f.water_reminder_on))}`)}
+      ${kpiTile('Smartwatches', usersOf(f.watch_answered),
+        (f.watch_brands ?? []).length
+          ? (f.watch_brands ?? []).map((w) => `${escapeHtml(WATCH_LABELS[w.brand] ?? w.brand)} ${fmtNum(n(w.users))}`).join(' · ')
+          : 'noch keine Angaben (Profil → Smartwatch in der App)')}
     </div>
 
     </section>

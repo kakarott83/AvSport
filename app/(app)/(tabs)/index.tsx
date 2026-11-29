@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import {
   Dimensions,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -42,6 +43,8 @@ import { HealthManager } from "@/lib/healthManager";
 import { formatNumber, getLanguage, getLocale, t, tList, useTranslation } from "@/lib/i18n";
 import { syncHealthToSupabase } from "@/lib/healthSync";
 import { CTA_ROUTES, type TipCta } from "@/lib/tips";
+import { onGarminLinked, syncWatchGoals } from "@/lib/garmin";
+import { onWearEnabledChange, syncSummaryToWatch } from "@/lib/wearSync";
 import { resolveDayIndexForDate } from "@/services/gemini/trainingProvider";
 import { supabase } from "@/services/supabaseClient";
 import type { FoodAnalysis } from "@/types/vision";
@@ -260,18 +263,39 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 // TripleRing
 // ─────────────────────────────────────────
 
+/** Stand eines Rings für die Detail-Anzeige in der Ringmitte. */
+export type RingDetail = { label: string; value: string; goal: string; color: string };
+
+/** Ring-Index unter dem Tipp (0 kcal, 1 Schritte, 2 Protein, 3 Wasser) oder -1 (Mitte/Rand). */
+export function ringIndexAt(x: number, y: number): number {
+  const d = Math.hypot(x - RING_SIZE / 2, y - RING_SIZE / 2);
+  const rings: [number, number][] = [[R_OUT, W_OUT], [R_MID, W_MID], [R_IN, W_IN], [R_H2O, W_H2O]];
+  for (let i = 0; i < rings.length; i++) {
+    const [r, w] = rings[i];
+    if (Math.abs(d - r) <= w / 2 + 3) return i;
+  }
+  return -1;
+}
+
 function GoalRings({
   calorieProgress,
   stepsProgress,
   proteinProgress,
   waterProgress,
   remaining,
+  details,
+  selected,
+  onSelect,
 }: {
   calorieProgress: number;
   stepsProgress: number;
   proteinProgress: number;
   waterProgress: number;
   remaining: number;
+  /** Stand je Ring (kcal, Schritte, Protein, Wasser) — Tippen zeigt ihn in der Mitte */
+  details: RingDetail[];
+  selected: number;
+  onSelect: (index: number) => void;
 }) {
   const offOut = useSharedValue(CIRC_OUT);
   const offMid = useSharedValue(CIRC_MID);
@@ -303,9 +327,19 @@ function GoalRings({
   const propsH2o = useAnimatedProps(() => ({ strokeDashoffset: offH2o.value }));
 
   const displayRemaining = remaining < 0 ? 0 : remaining;
+  const detail = selected >= 0 ? details[selected] : null;
 
   return (
-    <View style={{ width: RING_SIZE, height: RING_SIZE }}>
+    <Pressable
+      style={{ width: RING_SIZE, height: RING_SIZE }}
+      onPress={(e) => {
+        const i = ringIndexAt(e.nativeEvent.locationX, e.nativeEvent.locationY);
+        // Tippen in die Mitte schließt die Detail-Anzeige
+        onSelect(i);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={details.map((d) => `${d.label} ${d.value} ${d.goal}`).join(', ')}
+    >
       <Svg
         width={RING_SIZE}
         height={RING_SIZE}
@@ -342,13 +376,23 @@ function GoalRings({
           animatedProps={propsH2o}
         />
       </Svg>
-      {/* Ringmitte: "Noch X kcal" */}
-      <View style={ringStyles.center}>
-        <Text style={ringStyles.noch}>{t("home.ringRemaining")}</Text>
-        <Text style={ringStyles.pct}>{displayRemaining}</Text>
-        <Text style={ringStyles.sub}>kcal</Text>
+      {/* Ringmitte: "Noch X kcal" bzw. Stand des angetippten Rings */}
+      <View style={ringStyles.center} pointerEvents="none">
+        {detail ? (
+          <>
+            <Text style={[ringStyles.noch, { color: detail.color }]}>{detail.label}</Text>
+            <Text style={[ringStyles.detailValue]} numberOfLines={1} adjustsFontSizeToFit>{detail.value}</Text>
+            {detail.goal ? <Text style={ringStyles.sub}>{detail.goal}</Text> : null}
+          </>
+        ) : (
+          <>
+            <Text style={ringStyles.noch}>{t("home.ringRemaining")}</Text>
+            <Text style={ringStyles.pct}>{displayRemaining}</Text>
+            <Text style={ringStyles.sub}>kcal</Text>
+          </>
+        )}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -384,6 +428,13 @@ const ringStyles = StyleSheet.create({
     letterSpacing: 0.8,
     marginTop: 2,
   },
+  detailValue: {
+    fontSize: 17,
+    fontWeight: "800",
+    color: "#fff",
+    lineHeight: 22,
+    maxWidth: R_H2O * 2 - W_H2O - 6,
+  },
 });
 
 // ─────────────────────────────────────────
@@ -397,6 +448,15 @@ export default function HomeScreen() {
   // Nur Schritte über dem Schrittziel erhöhen das Kalorienziel (siehe useCalorieGoal)
   const { currentGoal, bonusActive, breakdown } = useCalorieGoal(syncHealth ? healthSteps : null);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
+  // Angetippter Ring (−1 = keiner) — nach 4 s wieder „Noch X kcal“
+  const [selectedRing, setSelectedRing] = useState(-1);
+  const ringTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const selectRing = useCallback((index: number) => {
+    if (ringTimer.current) clearTimeout(ringTimer.current);
+    setSelectedRing(index);
+    if (index >= 0) ringTimer.current = setTimeout(() => setSelectedRing(-1), 4000);
+  }, []);
+  useEffect(() => () => { if (ringTimer.current) clearTimeout(ringTimer.current); }, []);
   const { stepGoal } = useStepGoal();
   const water = useWaterIntake();
 
@@ -551,6 +611,28 @@ export default function HomeScreen() {
       if (kcalRaf.current) cancelAnimationFrame(kcalRaf.current);
     };
   }, [todayKcal, loading]);
+
+  // ── Wear-OS-Uhr: Tageswerte für Startseite + Tile (no-op ohne Uhr / auf iOS) ──
+  // wearTick: beim Einschalten im Profil sofort mit kcal-Ziel nachsenden
+  const [wearTick, setWearTick] = useState(0);
+  useEffect(() => onWearEnabledChange(() => setWearTick((n) => n + 1)), []);
+  useEffect(() => onGarminLinked(() => setWearTick((n) => n + 1)), []);
+  useEffect(() => {
+    if (loading || water.loading || currentGoal <= 0) return;
+    void syncSummaryToWatch({
+      kcalEaten: Math.round(todayKcal),
+      kcalGoal: Math.round(currentGoal),
+      waterMl: water.consumedMl,
+      waterGoalMl: water.goalMl,
+      proteinG: Math.round(todayProtein),
+      proteinGoalG: Math.round(proteinGoal),
+      steps: healthSteps,
+      stepGoal,
+    });
+    // Garmin (watch-api): nur die Ziele — Ist-Werte zählt der Server selbst
+    void syncWatchGoals(currentGoal, water.goalMl, proteinGoal);
+  }, [loading, water.loading, todayKcal, currentGoal, water.consumedMl, water.goalMl, proteinGoal, todayProtein,
+      healthSteps, stepGoal, wearTick]);
 
   // ── Data fetch ──────────────────────────────────────────────────────────────
 
@@ -943,24 +1025,38 @@ export default function HomeScreen() {
                       proteinProgress={proteinRatio}
                       waterProgress={water.goalMl > 0 ? water.consumedMl / water.goalMl : 0}
                       remaining={remaining}
+                      selected={selectedRing}
+                      onSelect={selectRing}
+                      details={[
+                        { label: "kcal", color: COLOR_CAL_RING, value: formatNumber(Math.round(todayKcal)),
+                          goal: currentGoal > 0 ? `/ ${formatNumber(Math.round(currentGoal))}` : "" },
+                        { label: t("home.legendSteps"), color: COLOR_STEPS, value: formatNumber(healthSteps),
+                          goal: stepGoal > 0 ? `/ ${formatNumber(stepGoal)}` : "" },
+                        { label: t("home.legendProtein"), color: COLOR_PROTEIN,
+                          value: `${Math.round(__DEV__ && healthProtein > 0 ? healthProtein : todayProtein)} g`,
+                          goal: proteinGoal > 0 ? `/ ${proteinGoal} g` : "" },
+                        { label: t("home.legendWater"), color: COLOR_WATER,
+                          value: `${formatNumber(water.consumedMl / 1000, { maximumFractionDigits: 1 })} l`,
+                          goal: water.goalMl > 0 ? `/ ${formatNumber(water.goalMl / 1000, { maximumFractionDigits: 1 })} l` : "" },
+                      ]}
                     />
                     <View style={styles.ringLegend}>
-                      <View style={styles.ringLegendItem}>
+                      <Pressable style={styles.ringLegendItem} onPress={() => selectRing(0)} hitSlop={4}>
                         <View style={[styles.ringLegendDot, { backgroundColor: COLOR_CAL_RING }]} />
-                        <Text style={styles.ringLegendText}>{t("home.legendKcal")}</Text>
-                      </View>
-                      <View style={styles.ringLegendItem}>
+                        <Text style={[styles.ringLegendText, selectedRing === 0 && { color: "#fff" }]}>{t("home.legendKcal")}</Text>
+                      </Pressable>
+                      <Pressable style={styles.ringLegendItem} onPress={() => selectRing(1)} hitSlop={4}>
                         <View style={[styles.ringLegendDot, { backgroundColor: COLOR_STEPS }]} />
-                        <Text style={styles.ringLegendText}>{t("home.legendSteps")}</Text>
-                      </View>
-                      <View style={styles.ringLegendItem}>
+                        <Text style={[styles.ringLegendText, selectedRing === 1 && { color: "#fff" }]}>{t("home.legendSteps")}</Text>
+                      </Pressable>
+                      <Pressable style={styles.ringLegendItem} onPress={() => selectRing(2)} hitSlop={4}>
                         <View style={[styles.ringLegendDot, { backgroundColor: COLOR_PROTEIN }]} />
-                        <Text style={styles.ringLegendText}>{t("home.legendProtein")}</Text>
-                      </View>
-                      <View style={styles.ringLegendItem}>
+                        <Text style={[styles.ringLegendText, selectedRing === 2 && { color: "#fff" }]}>{t("home.legendProtein")}</Text>
+                      </Pressable>
+                      <Pressable style={styles.ringLegendItem} onPress={() => selectRing(3)} hitSlop={4}>
                         <View style={[styles.ringLegendDot, { backgroundColor: COLOR_WATER }]} />
-                        <Text style={styles.ringLegendText}>{t("home.legendWater")}</Text>
-                      </View>
+                        <Text style={[styles.ringLegendText, selectedRing === 3 && { color: "#fff" }]}>{t("home.legendWater")}</Text>
+                      </Pressable>
                     </View>
                   </View>
                   <View style={styles.nutritionInfo}>

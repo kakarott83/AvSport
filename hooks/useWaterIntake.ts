@@ -14,6 +14,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { calculateWaterGoal } from '@/lib/waterGoal';
+import { refreshWatchTotals } from '@/lib/wearSync';
 import { sanitizeWaterReminderSettings, type WaterReminderSettings } from '@/lib/waterReminders';
 import { sendGoalReachedNotification, syncWaterReminders } from '@/services/notifications/waterReminderService';
 import { supabase } from '@/services/supabaseClient';
@@ -126,6 +127,7 @@ export function useWaterIntake(): WaterIntakeResult {
     if (crossedGoal) {
       void sendGoalReachedNotification({ goalMl });
     }
+    void refreshWatchTotals();
     return true;
   }, [intakes, goalMl]);
 
@@ -137,6 +139,7 @@ export function useWaterIntake(): WaterIntakeResult {
     if (error) { console.warn('[useWaterIntake] removeLastIntake failed:', error.message); return; }
 
     setIntakes(intakes.slice(0, -1));
+    void refreshWatchTotals();
   }, [intakes]);
 
   const consumedMl       = intakes.reduce((sum, r) => sum + r.ml, 0);

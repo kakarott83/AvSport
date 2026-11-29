@@ -1,0 +1,42 @@
+<strings>
+    <string id="AppName" scope="glance">AvoraSport</string>
+    <string id="Today">Heute</string>
+    <string id="Connecting">Verbinde…</string>
+    <string id="PairTitle" scope="glance">Kopplungscode</string>
+    <string id="PairHint">In der AvoraSport-App eingeben: Profil → Smartwatch → Garmin</string>
+    <string id="NoConnection">Keine Verbindung zum Handy</string>
+    <string id="TapToAdd">Tippen: Wasser eintragen</string>
+    <string id="AddWater250">+250 ml Wasser</string>
+    <string id="AddWater500">+500 ml Wasser</string>
+    <string id="Refresh">Aktualisieren</string>
+    <string id="WaterAdded">Wasser eingetragen</string>
+    <string id="Of">von</string>
+    <string id="Water">Wasser</string>
+    <string id="Remaining">NOCH</string>
+    <string id="Steps">Schritte</string>
+    <string id="GoalReached">Ziel erreicht!</string>
+    <string id="LeftFormat">Noch $1$</string>
+    <string id="ActiveMin">Aktiv-Min.</string>
+    <string id="Protein">Protein</string>
+    <string id="KcalLeft" scope="glance">kcal übrig</string>
+    <string id="Training">Training</string>
+    <string id="TrainingSub">Plan starten</string>
+    <string id="Loading">Lade…</string>
+    <string id="NoPlans">Noch keine Trainingspläne. Lege einen in der AvoraSport-App an.</string>
+    <string id="Days">Tage</string>
+    <string id="Circuit">Zirkel</string>
+    <string id="Saving">Speichere…</string>
+    <string id="Exercise">Übung</string>
+    <string id="Round">Runde</string>
+    <string id="Set">Satz</string>
+    <string id="Reps">Wdh.</string>
+    <string id="TapSetDone">Tippen: Satz erledigt</string>
+    <string id="TapToStart">Tippen: Zeit starten</string>
+    <string id="TapToFinish">Tippen: beenden</string>
+    <string id="Rest">PAUSE</string>
+    <string id="UpNext">Als Nächstes:</string>
+    <string id="TapToSkip">Tippen: überspringen</string>
+    <string id="WorkoutDone">Training geschafft!</string>
+    <string id="NotSaved">Noch nicht alle Sätze gespeichert</string>
+    <string id="EndWorkout">Training beenden?</string>
+</strings>

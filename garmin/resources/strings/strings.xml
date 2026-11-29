@@ -1,0 +1,44 @@
+<!-- Englisch (Standard); Deutsch in resources-deu. -->
+<strings>
+    <string id="AppName" scope="glance">AvoraSport</string>
+    <string id="DeviceName">Garmin</string>
+    <string id="Today">Today</string>
+    <string id="Connecting">Connecting…</string>
+    <string id="PairTitle" scope="glance">Pairing code</string>
+    <string id="PairHint">Enter in the AvoraSport app: Profile → Smartwatch → Garmin</string>
+    <string id="NoConnection">No connection to your phone</string>
+    <string id="TapToAdd">Tap: add water</string>
+    <string id="AddWater250">+250 ml water</string>
+    <string id="AddWater500">+500 ml water</string>
+    <string id="Refresh">Refresh</string>
+    <string id="WaterAdded">Water logged</string>
+    <string id="Of">of</string>
+    <string id="Water">Water</string>
+    <string id="Remaining">LEFT</string>
+    <string id="Steps">Steps</string>
+    <string id="GoalReached">Goal reached!</string>
+    <string id="LeftFormat">$1$ left</string>
+    <string id="ActiveMin">active min</string>
+    <string id="Protein">Protein</string>
+    <string id="KcalLeft" scope="glance">kcal left</string>
+    <string id="Training">Training</string>
+    <string id="TrainingSub">Start a plan</string>
+    <string id="Loading">Loading…</string>
+    <string id="NoPlans">No training plans yet. Create one in the AvoraSport app.</string>
+    <string id="Days">days</string>
+    <string id="Circuit">Circuit</string>
+    <string id="Saving">Saving…</string>
+    <string id="Exercise">Exercise</string>
+    <string id="Round">Round</string>
+    <string id="Set">Set</string>
+    <string id="Reps">reps</string>
+    <string id="TapSetDone">Tap: set done</string>
+    <string id="TapToStart">Tap: start timer</string>
+    <string id="TapToFinish">Tap: finish</string>
+    <string id="Rest">REST</string>
+    <string id="UpNext">Up next:</string>
+    <string id="TapToSkip">Tap: skip</string>
+    <string id="WorkoutDone">Workout complete!</string>
+    <string id="NotSaved">Some sets not saved yet</string>
+    <string id="EndWorkout">End workout?</string>
+</strings>

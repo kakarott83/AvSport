@@ -10,6 +10,16 @@ export default defineMessages(
     subtitle: 'Das hat sich mit diesem Update geändert:',
     button: "Los geht's",
     releases: {
+      r2026_11_29: {
+        smartwatch: {
+          title: 'AvoraSport auf deiner Smartwatch',
+          text: 'Unter Profil → Geräte → Smartwatch wählst du deine Uhr. Auf Garmin, Apple Watch und Wear OS siehst du kcal, Schritte, Protein und Wasser, trägst Wasser ein und startest deine Trainingspläne direkt am Handgelenk.',
+        },
+        ringDetails: {
+          title: 'Ringe antippen',
+          text: 'Tippe im Dashboard auf einen Ring oder die Legende – dann siehst du den genauen Stand, z. B. 92 von 150 g Protein.',
+        },
+      },
       r2026_11_23: {
         mealPortions: {
           title: 'Portionen beim Scan',
@@ -87,6 +97,16 @@ export default defineMessages(
     subtitle: 'This update brings:',
     button: "Let's go",
     releases: {
+      r2026_11_29: {
+        smartwatch: {
+          title: 'AvoraSport on your smartwatch',
+          text: 'Pick your watch under Profile → Devices → Smartwatch. On Garmin, Apple Watch and Wear OS you see calories, steps, protein and water, log water and start your training plans right on your wrist.',
+        },
+        ringDetails: {
+          title: 'Tap the rings',
+          text: 'Tap a ring or its legend on the dashboard to see the exact value, e.g. 92 of 150 g protein.',
+        },
+      },
       r2026_11_23: {
         mealPortions: {
           title: 'Portions when scanning',

@@ -10,6 +10,7 @@ import datePicker from './datePicker';
 import domain from './domain';
 import exercise from './exercise';
 import features from './features';
+import garmin from './garmin';
 import feedback from './feedback';
 import home from './home';
 import legal from './legal';
@@ -23,6 +24,7 @@ import planEditor from './planEditor';
 import plans from './plans';
 import profile from './profile';
 import scanner from './scanner';
+import smartwatch from './smartwatch';
 import tips from './tips';
 import whatsNew from './whatsNew';
 import workout from './workout';
@@ -41,6 +43,7 @@ const namespaces = {
   exercise,
   features,
   feedback,
+  garmin,
   home,
   legal,
   mealPlan,
@@ -53,6 +56,7 @@ const namespaces = {
   plans,
   profile,
   scanner,
+  smartwatch,
   tips,
   whatsNew,
   workout,

@@ -20,6 +20,7 @@ export default defineMessages(
       features: 'Funktionen & Tipps',
       feedback: 'Feedback',
       paywall: 'AvoraSport Premium',
+      smartwatch: 'Smartwatch',
     },
   },
   {
@@ -40,6 +41,7 @@ export default defineMessages(
       features: 'Features & tips',
       feedback: 'Feedback',
       paywall: 'AvoraSport Premium',
+      smartwatch: 'Smartwatch',
     },
   },
 );

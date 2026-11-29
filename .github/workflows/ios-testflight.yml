@@ -35,6 +35,7 @@ jobs:
           IOS_DIST_P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
           IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
           IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          IOS_WATCH_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_WATCH_PROVISION_PROFILE_BASE64 }}
           ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -63,6 +64,7 @@ jobs:
           check IOS_DIST_P12_BASE64            "$IOS_DIST_P12_BASE64"            6168
           check IOS_DIST_P12_PASSWORD          "$IOS_DIST_P12_PASSWORD"          15
           check IOS_PROVISION_PROFILE_BASE64   "$IOS_PROVISION_PROFILE_BASE64"   17128
+          check IOS_WATCH_PROVISION_PROFILE_BASE64 "$IOS_WATCH_PROVISION_PROFILE_BASE64" 16204
           check ASC_API_KEY_BASE64             "$ASC_API_KEY_BASE64"             344
           check ASC_KEY_ID                     "$ASC_KEY_ID"                     10
           check ASC_ISSUER_ID                  "$ASC_ISSUER_ID"                  36
@@ -111,7 +113,12 @@ jobs:
           EXPO_PUBLIC_REVENUECAT_ANDROID_KEY=${{ secrets.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY }}
           EOF
 
+      # AVORA_APPLE_WATCH=1 bindet die Apple-Watch-App ein (targets/watch,
+      # app.config.js). Sie braucht ein eigenes Profil (AvoraSportWatch) —
+      # Zuordnung pro Target im Schritt „Signierung pro Target“.
       - name: Natives iOS-Projekt generieren
+        env:
+          AVORA_APPLE_WATCH: '1'
         run: npx expo prebuild --platform ios --non-interactive
 
       - name: CocoaPods installieren
@@ -189,6 +196,51 @@ jobs:
             exit 1
           fi
 
+      - name: Watch-Provisioning-Profile installieren
+        env:
+          PROFILE_BASE64: ${{ secrets.IOS_WATCH_PROVISION_PROFILE_BASE64 }}
+        run: |
+          PROFILE_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$PROFILE_DIR"
+          printf '%s' "$PROFILE_BASE64" | openssl base64 -d -A \
+            -out "$PROFILE_DIR/AvoraSportWatch.mobileprovision" || true
+
+          SHA="$(shasum -a 256 "$PROFILE_DIR/AvoraSportWatch.mobileprovision" | cut -d' ' -f1)"
+          echo "Watch-Profile: ${#PROFILE_BASE64} Zeichen (erwartet 16204), SHA256 $SHA"
+          if [ "$SHA" != "29b7af0b596dcc0671beeb145b99e2952646b34f64a726141b0c9bc659d1061d" ]; then
+            echo "::error::IOS_WATCH_PROVISION_PROFILE_BASE64 stimmt nicht mit AvoraSportWatch.mobileprovision überein (${#PROFILE_BASE64} von 16204 Zeichen angekommen)."
+            exit 1
+          fi
+
+      # Ein globales PROVISIONING_PROFILE_SPECIFIER würde auch die Watch-App mit
+      # dem iPhone-Profil signieren → Fehler. Deshalb pro Target in der Release-
+      # Konfiguration setzen (xcodeproj-Gem kommt mit CocoaPods).
+      - name: Signierung pro Target
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          ruby -e '
+            require "xcodeproj"
+            project = Xcodeproj::Project.open("ios/AvoraSport.xcodeproj")
+            profiles = { "AvoraSport" => "AvoraSportApp", "AvoraSportWatch" => "AvoraSportWatch" }
+            found = []
+            project.targets.each do |t|
+              profile = profiles[t.name]
+              next unless profile
+              found << t.name
+              t.build_configurations.each do |c|
+                next unless c.name == "Release"
+                c.build_settings["CODE_SIGN_STYLE"] = "Manual"
+                c.build_settings["CODE_SIGN_IDENTITY"] = "Apple Distribution"
+                c.build_settings["DEVELOPMENT_TEAM"] = ENV["APPLE_TEAM_ID"]
+                c.build_settings["PROVISIONING_PROFILE_SPECIFIER"] = profile
+              end
+            end
+            puts "Profile gesetzt für: #{found.join(", ")}"
+            abort("Target AvoraSportWatch fehlt im Projekt") unless found.include?("AvoraSportWatch")
+            project.save
+          '
+
       - name: App Store Connect API Key schreiben
         env:
           ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
@@ -233,6 +285,8 @@ jobs:
             <dict>
               <key>com.avorasport.app</key>
               <string>AvoraSportApp</string>
+              <key>com.avorasport.app.watchkitapp</key>
+              <string>AvoraSportWatch</string>
             </dict>
           </dict>
           </plist>
@@ -251,6 +305,11 @@ jobs:
           # Build-Nummer (CFBundleVersion). Die Marketing-Version (1.0.0)
           # bleibt davon unberührt und kommt weiter aus app.json.
           echo "Build-Nummer für diesen Lauf: ${{ github.run_number }}"
+          # iPhone- und Watch-App müssen dieselbe Version tragen (Apple prüft das
+          # beim Upload) → MARKETING_VERSION aus app.json für alle Targets.
+          APP_VERSION="$(node -p "require('../app.json').expo.version")"
+          echo "Version: $APP_VERSION"
+          # Profile pro Target: siehe Schritt „Signierung pro Target“.
           xcodebuild archive \
             -workspace AvoraSport.xcworkspace \
             -scheme AvoraSport \
@@ -259,8 +318,8 @@ jobs:
             -destination "generic/platform=iOS" \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="Apple Distribution: Michael Lange (XN3WF5LR9U)" \
-            PROVISIONING_PROFILE_SPECIFIER="AvoraSportApp" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            MARKETING_VERSION="$APP_VERSION" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}"
 
       # `destination: upload` in ExportOptions.plist lädt in EINEM Schritt zu
@@ -291,3 +350,4 @@ jobs:
           security delete-keychain "$KEYCHAIN_PATH" || true
           rm -rf ~/.appstoreconnect/private_keys || true
           rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/AvoraSportApp.mobileprovision" || true
+          rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/AvoraSportWatch.mobileprovision" || true
