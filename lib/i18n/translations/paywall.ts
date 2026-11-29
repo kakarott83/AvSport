@@ -2,8 +2,9 @@ import { defineMessages } from '../define';
 
 export default defineMessages(
   {
-    lead: 'Hol das Maximum aus deinem Training – ohne Limits.',
-    benefitLimit: 'Kein tägliches KI-Limit — bis zu {{count}}+ Anfragen im Monat',
+    lead: 'Hol das Maximum aus deinem Training – ohne Monatsgrenze.',
+    benefitLimit: 'Keine Grenze von 10 KI-Aktionen im Monat — bis zu 50 Essensanalysen am Tag',
+    benefitPlans: 'Bis zu 4 KI-Trainingspläne und 4 Speisepläne im Monat',
     benefitAi: 'KI-Trainingspläne & Kalorien-Scanner',
     benefitFuture: 'Alle künftigen Premium-Funktionen',
     noPackages: 'Aktuell sind keine Abos verfügbar. Bitte später erneut versuchen.',
@@ -27,8 +28,9 @@ export default defineMessages(
     perMonth: '{{price}} / Monat',
   },
   {
-    lead: 'Get the most out of your training – without limits.',
-    benefitLimit: 'No daily AI limit — up to {{count}}+ requests per month',
+    lead: 'Get the most out of your training – without a monthly limit.',
+    benefitLimit: 'No 10-actions-per-month limit — up to 50 food analyses per day',
+    benefitPlans: 'Up to 4 AI training plans and 4 meal plans per month',
     benefitAi: 'AI training plans & calorie scanner',
     benefitFuture: 'All future premium features',
     noPackages: 'No subscriptions are currently available. Please try again later.',

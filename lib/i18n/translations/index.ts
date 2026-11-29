@@ -5,6 +5,7 @@ import bodyStats from './bodyStats';
 import calendar from './calendar';
 import calorieBreakdown from './calorieBreakdown';
 import common from './common';
+import credits from './credits';
 import cycle from './cycle';
 import datePicker from './datePicker';
 import domain from './domain';
@@ -37,6 +38,7 @@ const namespaces = {
   calendar,
   calorieBreakdown,
   common,
+  credits,
   cycle,
   datePicker,
   domain,

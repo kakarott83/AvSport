@@ -33,6 +33,8 @@ export default defineMessages(
         'Fotos vom Essen: Das Bild wird zur Erkennung über unseren Server an den KI-Dienst übertragen und dort nicht dauerhaft gespeichert. In deinem Konto landet nur das Ergebnis (Bezeichnung und Nährwerte), nicht das Foto.',
       dataWatch:
         'Smartwatch (optional): Wählst du unter „Profil → Smartwatch“ eine Uhr, speichern wir die gewählte Marke. Mit Garmin, Apple Watch (Beta) und Wear OS (Beta) zeigt die Uhr deine Tageswerte und Trainingspläne an; Wasser-Einträge und Trainingssätze von der Uhr werden in deinem Konto gespeichert. Dafür erhält die Uhr einen zufälligen Zugangsschlüssel – wir speichern davon nur einen Hashwert sowie den Gerätenamen und den Zeitpunkt der letzten Verbindung. Garmin-Uhren übertragen die Daten über die App Garmin Connect auf deinem Handy, Apple Watch und Wear OS über die Systemdienste von Apple bzw. Google. Schritte zeigt die Garmin-Uhr direkt aus ihren eigenen Messwerten an.',
+      dataPurchases:
+        'Käufe, Guthaben und Einladungen: Abo-Status, gekaufte KI-Pakete und dein Guthaben, Kaufbelege von RevenueCat (Produkt, Preis, Store, Zeitpunkt – keine Zahlungsdaten, die verarbeitet ausschließlich Apple bzw. Google) sowie bei „Freunde einladen“ dein Einladungscode und wer wen eingeladen hat.',
       dataTech:
         'Technische Daten: Zeitpunkte deiner Einträge, bei Feedback zusätzlich App-Version und Plattform, sowie Protokolle zu KI-Anfragen (Modell, Umfang, Kosten, Status) für Abrechnung, Limits und Missbrauchsvermeidung.',
       purposeTitle: '3. Zwecke',
@@ -101,13 +103,17 @@ export default defineMessages(
         'Die App zeigt keine „sicheren Tage“. Tage außerhalb des fruchtbaren Fensters bedeuten nur, dass die berechnete Wahrscheinlichkeit geringer ist – nicht, dass eine Schwangerschaft ausgeschlossen ist. Die App ist kein Medizinprodukt und keine Verhütungsmethode. Zur Verhütung oder bei Kinderwunsch ersetzt sie keine ärztliche Beratung und keine anerkannte Verhütungs- bzw. Zyklusmethode.',
     },
     subscription: {
-      title: 'AvoraSport Premium (Abonnement)',
+      title: 'AvoraSport Premium, KI-Pakete und Einladungen',
       offer:
         'AvoraSport Premium wird als automatisch verlängerndes Abonnement angeboten (monatlich oder jährlich). Der konkrete Preis wird vor dem Kauf im App Store bzw. Google Play angezeigt.',
       billing:
         'Die Zahlung wird bei Kaufbestätigung über deinen App-Store-Account abgebucht. Das Abo verlängert sich automatisch um den gewählten Zeitraum, sofern es nicht spätestens 24 Stunden vor Ablauf der laufenden Periode gekündigt wird. Die Verwaltung und Kündigung des Abos erfolgt in den Account-Einstellungen des jeweiligen Stores.',
       terms:
         'Es gelten die Standard-Nutzungsbedingungen für Apple-Media-Dienste (EULA) bzw. die Google-Play-Nutzungsbedingungen sowie die Datenschutzhinweise dieser App.',
+      credits:
+        'Kostenlos stehen dir 10 KI-Aktionen pro Kalendermonat zur Verfügung (Essensanalyse, KI-Trainingsplan, KI-Speiseplan); nicht verbrauchte Aktionen verfallen zum Monatsende. Zusätzlich kannst du KI-Pakete einmalig kaufen (z. B. 20 Essensanalysen, 1 Trainingsplan, 1 Speiseplan). Gekauftes Guthaben verfällt nicht, wird erst nach den kostenlosen Aktionen verbraucht, hat keinen Geldwert, ist nicht übertragbar und wird nicht ausgezahlt. Um Kosten und Missbrauch zu begrenzen, können kostenlose KI-Funktionen vorübergehend pausieren; Premium und gekaufte Pakete sind davon nicht betroffen.',
+      referral:
+        'Freunde einladen: Wer mit deinem Code ein neues Konto anlegt, erhält Bonus-Aktionen; du erhältst Bonus-Aktionen, sobald er seine erste KI-Aktion nutzt. Die Zahl der belohnten Einladungen ist begrenzt. Bonus-Aktionen haben keinen Geldwert. Bei Missbrauch (z. B. Fake- oder Mehrfachkonten) können Bonus-Aktionen entfallen. Die Aktion kann jederzeit geändert oder beendet werden.',
     },
     general: {
       title: 'Allgemeiner Hinweis',
@@ -148,6 +154,8 @@ export default defineMessages(
         'Food photos: the image is sent through our server to the AI service for recognition and is not stored there permanently. Only the result (name and nutrition values) is saved in your account, not the photo.',
       dataWatch:
         'Smartwatch (optional): if you pick a watch under “Profile → Smartwatch”, we store the chosen brand. With Garmin, Apple Watch (beta) and Wear OS (beta), the watch shows your daily values and training plans; water entries and training sets from the watch are saved to your account. For this the watch receives a random access key – we only store a hash of it, the device name and the time of the last connection. Garmin watches transfer data via the Garmin Connect app on your phone, Apple Watch and Wear OS via the system services of Apple or Google. The Garmin watch shows steps directly from its own measurements.',
+      dataPurchases:
+        'Purchases, credits and invitations: subscription status, purchased AI packs and your credits, purchase records from RevenueCat (product, price, store, time – no payment details, those are processed only by Apple or Google) and, for “Invite friends”, your invite code and who invited whom.',
       dataTech:
         'Technical data: timestamps of your entries, additionally app version and platform when you send feedback, and logs of AI requests (model, size, cost, status) for billing, limits and abuse prevention.',
       purposeTitle: '3. Purposes',
@@ -216,13 +224,17 @@ export default defineMessages(
         'The app does not show any “safe days”. Days outside the fertile window only mean that the calculated probability is lower – not that pregnancy is ruled out. The app is not a medical device and not a method of contraception. For contraception or when trying to conceive, it does not replace medical advice or a recognized contraceptive or cycle method.',
     },
     subscription: {
-      title: 'AvoraSport Premium (subscription)',
+      title: 'AvoraSport Premium, AI packs and invitations',
       offer:
         'AvoraSport Premium is offered as an auto-renewing subscription (monthly or yearly). The exact price is shown in the App Store or Google Play before purchase.',
       billing:
         'Payment is charged to your app store account upon confirmation of purchase. The subscription renews automatically for the selected period unless cancelled at least 24 hours before the end of the current period. You can manage and cancel the subscription in the account settings of the respective store.',
       terms:
         "Apple's standard Licensed Application End User License Agreement (EULA) or the Google Play Terms of Service apply, as well as this app's privacy notice.",
+      credits:
+        'You get 10 free AI actions per calendar month (food analysis, AI training plan, AI meal plan); unused actions expire at the end of the month. You can also buy one-time AI packs (e.g. 20 food analyses, 1 training plan, 1 meal plan). Purchased credits do not expire, are used only after your free actions, have no monetary value, are not transferable and cannot be paid out. To limit costs and abuse, free AI features may pause temporarily; Premium and purchased packs are not affected.',
+      referral:
+        'Invite friends: anyone who creates a new account with your code receives bonus actions; you receive bonus actions once they use their first AI action. The number of rewarded invitations is limited. Bonus actions have no monetary value. In case of abuse (e.g. fake or multiple accounts) bonus actions may be withdrawn. The programme may be changed or ended at any time.',
     },
     general: {
       title: 'General note',

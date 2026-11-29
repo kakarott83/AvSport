@@ -293,3 +293,53 @@ export async function geminiRequest(
     .replace(/```\s*/g, "")
     .trim();
 }
+
+// ─── Kontingent (für „Noch 7 von 10 KI-Aktionen“) ─────────────────────────────
+
+/** Ausschnitt aus ai_quota_status (supabase/functions/ai-proxy, action 'quota'). */
+export interface AiQuota {
+  tier: AiTier;
+  unlimited: boolean;
+  /** Echte KI-Aktionen (Analyse, Trainingsplan, Speiseplan) diesen Monat. */
+  used_month: number;
+  monthly_limit: number | null;
+  monthly_remaining: number | null;
+  monthly_resets_at: string | null;
+  /** Guthaben je Gruppe: scan / training_plan / meal_plan / bonus. */
+  credits: Partial<Record<AiQuotaGroup | "bonus", number>>;
+}
+
+/** Fragt das aktuelle Kontingent ab, ohne eine KI-Anfrage auszulösen. `null` bei Fehler. */
+export async function fetchAiQuota(): Promise<AiQuota | null> {
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session?.access_token) return null;
+    const res = await fetch(proxyUrl(), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+        apikey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "",
+      },
+      body: JSON.stringify({ action: "quota" }),
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { quota?: Partial<AiQuota> };
+    const q = body.quota;
+    if (!q) return null;
+    return {
+      tier: (q.tier as AiTier) ?? "free",
+      unlimited: q.unlimited === true,
+      used_month: Number(q.used_month ?? 0),
+      monthly_limit: q.monthly_limit ?? null,
+      monthly_remaining: q.monthly_remaining ?? null,
+      monthly_resets_at: q.monthly_resets_at ?? null,
+      credits: q.credits ?? {},
+    };
+  } catch (err) {
+    console.warn("[Gemini] Kontingent-Abfrage fehlgeschlagen:", err);
+    return null;
+  }
+}

@@ -54,6 +54,7 @@ export default function LegalScreen() {
         <Text style={styles.body}>{t('legal.privacy.dataHealth')}</Text>
         <Text style={styles.body}>{t('legal.privacy.dataPhotos')}</Text>
         <Text style={styles.body}>{t('legal.privacy.dataWatch')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.dataPurchases')}</Text>
         <Text style={styles.body}>{t('legal.privacy.dataTech')}</Text>
 
         <Text style={styles.subTitle}>{t('legal.privacy.purposeTitle')}</Text>
@@ -125,6 +126,8 @@ export default function LegalScreen() {
         <Text style={styles.body}>{t('legal.subscription.offer')}</Text>
         <Text style={styles.body}>{t('legal.subscription.billing')}</Text>
         <Text style={styles.body}>{t('legal.subscription.terms')}</Text>
+        <Text style={styles.body}>{t('legal.subscription.credits')}</Text>
+        <Text style={styles.body}>{t('legal.subscription.referral')}</Text>
       </Section>
 
       {/* ── Allgemein ── */}

@@ -10,6 +10,16 @@ export default defineMessages(
     subtitle: 'Das hat sich mit diesem Update geändert:',
     button: "Los geht's",
     releases: {
+      r2026_11_30: {
+        aiActions: {
+          title: '10 KI-Aktionen pro Monat gratis',
+          text: 'Essensanalysen, Trainingspläne und Speisepläne teilen sich jetzt 10 kostenlose KI-Aktionen pro Monat – den Stand siehst du im Profil. Mehr gibt es mit Premium oder als einzelnes Paket.',
+        },
+        invite: {
+          title: 'Freunde einladen',
+          text: 'Unter Profil → Freunde einladen findest du deinen Code. Dein Freund bekommt Bonus-Aktionen – und du auch, sobald er loslegt.',
+        },
+      },
       r2026_11_29: {
         smartwatch: {
           title: 'AvoraSport auf deiner Smartwatch',
@@ -97,6 +107,16 @@ export default defineMessages(
     subtitle: 'This update brings:',
     button: "Let's go",
     releases: {
+      r2026_11_30: {
+        aiActions: {
+          title: '10 free AI actions per month',
+          text: 'Food analyses, training plans and meal plans now share 10 free AI actions per month – check your balance in your profile. Get more with Premium or as a single pack.',
+        },
+        invite: {
+          title: 'Invite friends',
+          text: 'Find your code under Profile → Invite friends. Your friend gets bonus actions – and so do you once they get started.',
+        },
+      },
       r2026_11_29: {
         smartwatch: {
           title: 'AvoraSport on your smartwatch',

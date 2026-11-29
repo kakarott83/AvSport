@@ -29,6 +29,9 @@ const Purchases = {
   getOfferings: jest.fn(async () => offerings),
   purchasePackage: jest.fn(async (_pkg: any) => ({ customerInfo, productIdentifier: 'mock' })),
   restorePurchases: jest.fn(async () => customerInfo),
+  PRODUCT_CATEGORY: { NON_SUBSCRIPTION: 'NON_SUBSCRIPTION', SUBSCRIPTION: 'SUBSCRIPTION' },
+  getProducts: jest.fn(async (_ids: string[], _type?: string) => [] as any[]),
+  purchaseStoreProduct: jest.fn(async (_product: any) => ({ customerInfo, productIdentifier: 'mock' })),
   addCustomerInfoUpdateListener: jest.fn((l: Listener) => { listeners.add(l); }),
   removeCustomerInfoUpdateListener: jest.fn((l: Listener) => listeners.delete(l)),
 };

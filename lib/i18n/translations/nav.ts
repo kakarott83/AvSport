@@ -21,6 +21,7 @@ export default defineMessages(
       feedback: 'Feedback',
       paywall: 'AvoraSport Premium',
       smartwatch: 'Smartwatch',
+      invite: 'Freunde einladen',
     },
   },
   {
@@ -42,6 +43,7 @@ export default defineMessages(
       feedback: 'Feedback',
       paywall: 'AvoraSport Premium',
       smartwatch: 'Smartwatch',
+      invite: 'Invite friends',
     },
   },
 );
