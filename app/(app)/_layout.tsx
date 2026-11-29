@@ -157,6 +157,15 @@ export default function AppLayout() {
         }}
       />
       <Stack.Screen
+        name="invite"
+        options={{
+          title: t('nav.screens.invite'),
+          headerStyle: { backgroundColor: '#121212' },
+          headerTintColor: '#fff',
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
         name="paywall"
         options={{
           presentation: 'modal',

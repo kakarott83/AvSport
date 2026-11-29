@@ -14,16 +14,30 @@
 
 import type { Router } from 'expo-router';
 
-import { GeminiDailyLimitError, GeminiFeatureLimitError } from '@/services/gemini/client';
+import {
+  GeminiDailyLimitError,
+  GeminiFeatureLimitError,
+  GeminiMonthlyLimitError,
+  GeminiServiceBudgetError,
+} from '@/services/gemini/client';
 
 export const PAYWALL_ROUTE = '/paywall' as const;
 
-/** War der Fehler das erreichte KI-Tageslimit? */
+const nameOf = (err: unknown) => (err as { name?: string })?.name;
+
+/**
+ * Soll dieser Fehler die Paywall öffnen? (Name historisch: früher gab es nur
+ * das Tageslimit.) Seit dem Preismodell 11/2026 zählt dazu: das monatliche
+ * Gratis-Kontingent (10 KI-Aktionen) eines Nicht-Premium-Nutzers und die
+ * Kostenbremse für kostenlose Nutzung.
+ */
 export function isDailyLimitError(err: unknown): boolean {
-  return (
-    err instanceof GeminiDailyLimitError ||
-    (err as { name?: string })?.name === 'GeminiDailyLimitError'
-  );
+  if (err instanceof GeminiDailyLimitError || nameOf(err) === 'GeminiDailyLimitError') return true;
+  if (err instanceof GeminiServiceBudgetError || nameOf(err) === 'GeminiServiceBudgetError') return true;
+  if (err instanceof GeminiMonthlyLimitError || nameOf(err) === 'GeminiMonthlyLimitError') {
+    return (err as GeminiMonthlyLimitError).tier !== 'premium';
+  }
+  return false;
 }
 
 /** War der Fehler ein erschöpftes Kontingent einer einzelnen Funktion? */

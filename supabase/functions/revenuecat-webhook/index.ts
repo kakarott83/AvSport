@@ -1,8 +1,10 @@
 /**
  * supabase/functions/revenuecat-webhook
  *
- * Empfängt RevenueCat-Webhook-Events und spiegelt den Premium-Status in
- * public.profiles (is_premium / premium_until / premium_product). Damit kann
+ * Empfängt RevenueCat-Webhook-Events:
+ *   - Einnahmen → public.revenue_events (Finanzen im Admin-Panel)
+ *   - KI-Pakete → Guthaben über ai_grant_credits (credits.ts)
+ *   - Abo-Status → public.profiles (is_premium / premium_until / premium_product). Damit kann
  * der Server (services/gemini/client.ts) das KI-Tageslimit für Abonnenten
  * überspringen, unabhängig vom Client.
  *
@@ -21,6 +23,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 
+import { resolveCreditGrant, resolveRevenue, type RevenueCatPurchaseEvent } from './credits.ts';
 import { resolvePremiumState, type RevenueCatEvent } from './resolvePremium.ts';
 
 const WEBHOOK_AUTH = Deno.env.get('REVENUECAT_WEBHOOK_AUTH') ?? '';
@@ -47,15 +50,39 @@ Deno.serve(async (req) => {
     return json({ ok: true, ignored: 'invalid json' });
   }
 
+  const supabase = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  );
+  const result: Record<string, unknown> = { ok: true };
+
+  // 1) Einnahme erfassen (idempotent über die RevenueCat-Event-ID)
+  const revenue = resolveRevenue(event as RevenueCatPurchaseEvent);
+  if (revenue) {
+    const { error } = await supabase.from('revenue_events').upsert(revenue, { onConflict: 'rc_event_id', ignoreDuplicates: true });
+    if (error) console.error('[revenuecat-webhook] revenue_events fehlgeschlagen:', error.message);
+    result.revenue = !error;
+  }
+
+  // 2) KI-Paket gutschreiben bzw. bei Erstattung abziehen (idempotent über transaction_id)
+  const grant = resolveCreditGrant(event as RevenueCatPurchaseEvent);
+  if (grant) {
+    const { error } = await supabase.rpc('ai_grant_credits', {
+      p_user_id: grant.userId,
+      p_group: grant.group,
+      p_amount: grant.amount,
+      p_source: 'purchase',
+      p_transaction_id: grant.transactionId,
+      p_product_id: grant.productId,
+      p_created_by: null,
+    });
+    if (error) console.error('[revenuecat-webhook] Gutschrift fehlgeschlagen:', error.message);
+    result.credits = error ? false : grant.amount;
+  }
+
+  // 3) Premium-Status spiegeln
   const state = resolvePremiumState(event);
-  if (!state) return json({ ok: true, ignored: 'irrelevant event' });
-
-  try {
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    );
-
+  if (state) {
     const { error } = await supabase
       .from('profiles')
       .update({
@@ -64,15 +91,14 @@ Deno.serve(async (req) => {
         premium_product: state.premiumProduct,
       })
       .eq('id', state.userId);
-
     if (error) {
       console.error('[revenuecat-webhook] update fehlgeschlagen:', error.message);
-      return json({ ok: false, error: error.message });
+      result.ok = false;
+    } else {
+      result.isPremium = state.isPremium;
     }
-  } catch (err) {
-    console.error('[revenuecat-webhook] Ausnahme:', err);
-    return json({ ok: false });
   }
 
-  return json({ ok: true, userId: state.userId, isPremium: state.isPremium });
+  if (!revenue && !grant && !state) result.ignored = 'irrelevant event';
+  return json(result);
 });

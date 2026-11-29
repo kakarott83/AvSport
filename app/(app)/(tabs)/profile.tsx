@@ -22,6 +22,7 @@ import { restorePurchases } from '@/lib/purchases';
 
 import { DatePickerInput } from '@/components/DatePickerInput';
 import { Toast } from '@/components/Toast';
+import AiQuotaCard from '@/components/AiQuotaCard';
 import { SmartwatchRow } from '@/components/SmartwatchRow';
 import * as Device from 'expo-device';
 
@@ -1075,6 +1076,24 @@ export default function ProfileScreen() {
             </Text>
           </TouchableOpacity>
         )}
+
+        {!isPremium && (
+          <View style={{ marginTop: 10 }}>
+            <AiQuotaCard />
+          </View>
+        )}
+
+        <TouchableOpacity
+          style={styles.menuRow}
+          onPress={() => router.push('/invite')}
+          activeOpacity={0.7}>
+          <MaterialIcons name="card-giftcard" size={18} color="#00E5FF" />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.menuRowText}>{t('credits.invite.row')}</Text>
+            <Text style={styles.menuRowSub}>{t('credits.invite.rowSub')}</Text>
+          </View>
+          <MaterialIcons name="chevron-right" size={20} color="#555" />
+        </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.menuRow}

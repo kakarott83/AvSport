@@ -75,6 +75,9 @@ export function quotaRejection(reason: string | null | undefined): { status: num
     // siehe Migration 20261118220000_ai_feature_quotas.sql.
     case 'feature_daily_limit':
     case 'feature_monthly_limit':
+    // Kostenbremse aus finance_settings (20261129210000_finance_referrals.sql)
+    case 'service_budget':
+    case 'global_budget':
       return { status: 429, code: reason };
     default:
       return { status: 429, code: 'limit' };

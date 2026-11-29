@@ -56,6 +56,11 @@ describe('resolvePremiumState', () => {
     expect(resolvePremiumState({ type: 'BILLING_ISSUE', app_user_id: 'u1' }, NOW)).toBeNull();
   });
 
+  it('ändert Premium bei KI-Paketen nicht (Kauf und Erstattung)', () => {
+    expect(resolvePremiumState({ type: 'NON_RENEWING_PURCHASE', app_user_id: 'u1', product_id: 'avora_scans_20' }, NOW)).toBeNull();
+    expect(resolvePremiumState({ type: 'REFUND', app_user_id: 'u1', product_id: 'avora_meal_plan' }, NOW)).toBeNull();
+  });
+
   it('gibt null zurück für leeres Event', () => {
     expect(resolvePremiumState(null)).toBeNull();
     expect(resolvePremiumState(undefined)).toBeNull();

@@ -36,6 +36,8 @@ describe('quotaRejection', () => {
     expect(quotaRejection('blocked')).toEqual({ status: 403, code: 'blocked' });
     expect(quotaRejection('daily_limit')).toEqual({ status: 429, code: 'daily_limit' });
     expect(quotaRejection('monthly_cost_cap')).toEqual({ status: 429, code: 'monthly_cost_cap' });
+    expect(quotaRejection('service_budget')).toEqual({ status: 429, code: 'service_budget' });
+    expect(quotaRejection('global_budget')).toEqual({ status: 429, code: 'global_budget' });
   });
 });
 

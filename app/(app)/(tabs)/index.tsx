@@ -30,6 +30,7 @@ import Svg, { Circle } from "react-native-svg";
 import { CalorieBreakdownModal } from "@/components/CalorieBreakdownModal";
 import { FoodScanner } from "@/components/FoodScanner";
 import { TipDetailModal } from "@/components/TipDetailModal";
+import PremiumHintCard from "@/components/PremiumHintCard";
 import { TipOfTheDayCard } from "@/components/TipOfTheDayCard";
 import { Toast } from "@/components/Toast";
 import { useCalorieGoal } from "@/hooks/useCalorieGoal";
@@ -1002,6 +1003,9 @@ export default function HomeScreen() {
 
         {!loading && (
           <>
+            {/* ── Eigener Premium-Hinweis (Gratis-Nutzer ab Tag 30, lib/premiumHint.ts) ── */}
+            <PremiumHintCard />
+
             {/* ── Tipp des Tages ── */}
             {tipOfDay.tip && (
               <Animated.View entering={FadeInDown.delay(0).duration(600).springify()}>

@@ -15,14 +15,16 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
-import type { PurchasesOffering } from 'react-native-purchases';
+import type { PurchasesOffering, PurchasesStoreProduct } from 'react-native-purchases';
+
+import AiQuotaCard from '@/components/AiQuotaCard';
 
 import { usePremium } from '@/hooks/usePremium';
 import {
-  describePackage, getCurrentOffering, isPurchasesConfigured, purchasePackage, PurchaseCancelledError, restorePurchases,
+  CREDIT_PACKS, describePackage, getCreditPackProducts, getCurrentOffering, isPurchasesConfigured, purchaseCreditPack,
+  purchasePackage, PurchaseCancelledError, restorePurchases, type CreditPack,
 } from '@/lib/purchases';
 import { useTranslation } from '@/lib/i18n';
-import { estimateMinMonthlyPremiumRequests } from '@/services/gemini/client';
 
 const C_BG = '#121212';
 const C_CARD = '#1e1e1e';
@@ -36,7 +38,8 @@ export default function PaywallScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const BENEFITS = [
-    t('paywall.benefitLimit', { count: estimateMinMonthlyPremiumRequests() }),
+    t('paywall.benefitLimit'),
+    t('paywall.benefitPlans'),
     t('paywall.benefitAi'),
     t('paywall.benefitFuture'),
   ];
@@ -46,6 +49,31 @@ export default function PaywallScreen() {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [packProducts, setPackProducts] = useState<Record<string, PurchasesStoreProduct>>({});
+  const [buyingPack, setBuyingPack] = useState<string | null>(null);
+  const [quotaKey, setQuotaKey] = useState(0);
+
+  useEffect(() => {
+    getCreditPackProducts().then(setPackProducts);
+  }, []);
+
+  async function handleBuyPack(pack: CreditPack) {
+    const product = packProducts[pack.id];
+    if (!product || buyingPack || busy) return;
+    setBuyingPack(pack.id);
+    try {
+      await purchaseCreditPack(product);
+      // Gutschrift kommt per Webhook — kurz warten, dann Anzeige auffrischen.
+      setTimeout(() => setQuotaKey((k) => k + 1), 4000);
+      Alert.alert(t(pack.titleKey), t('credits.packs.boughtPending'));
+    } catch (err) {
+      if (!(err instanceof PurchaseCancelledError)) {
+        Alert.alert(t('paywall.purchaseFailed'), (err as Error)?.message ?? t('paywall.tryLater'));
+      }
+    } finally {
+      setBuyingPack(null);
+    }
+  }
 
   useEffect(() => {
     if (isPremium) router.back();
@@ -110,6 +138,7 @@ export default function PaywallScreen() {
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <MaterialIcons name="bolt" size={44} color={C_ACCENT} style={{ alignSelf: 'center' }} />
         <Text style={styles.lead}>{t('paywall.lead')}</Text>
+        <AiQuotaCard refreshKey={quotaKey} />
 
         <View style={styles.benefits}>
           {BENEFITS.map((b) => (
@@ -171,6 +200,43 @@ export default function PaywallScreen() {
           </TouchableOpacity>
         )}
 
+        {/* Einzelkäufe (Verbrauchsartikel) — lib/purchases.ts CREDIT_PACKS */}
+        <View style={styles.packsBox}>
+          <Text style={styles.packsTitle}>{t('credits.packs.title')}</Text>
+          <Text style={styles.packsSub}>{t('credits.packs.sub')}</Text>
+          {CREDIT_PACKS.map((pack) => {
+            const product = packProducts[pack.id];
+            return (
+              <View key={pack.id} style={styles.packRow}>
+                <MaterialIcons name={pack.icon} size={20} color={C_ACCENT} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pkgTitle}>{t(pack.titleKey)}</Text>
+                  <Text style={styles.pkgSub}>{t(pack.subKey)}</Text>
+                </View>
+                <TouchableOpacity
+                  style={[styles.packBtn, (!product || !!buyingPack) && { opacity: 0.4 }]}
+                  disabled={!product || !!buyingPack}
+                  onPress={() => handleBuyPack(pack)}>
+                  {buyingPack === pack.id
+                    ? <ActivityIndicator color="#062023" size="small" />
+                    : <Text style={styles.packBtnText}>{product ? product.priceString : t('credits.packs.buy')}</Text>}
+                </TouchableOpacity>
+              </View>
+            );
+          })}
+          {Object.keys(packProducts).length === 0 && <Text style={styles.packsSub}>{t('credits.packs.unavailable')}</Text>}
+          <Text style={styles.packsSub}>{t('credits.packs.noValue')}</Text>
+        </View>
+
+        <TouchableOpacity style={styles.inviteRow} onPress={() => router.push('/invite')} activeOpacity={0.7}>
+          <MaterialIcons name="card-giftcard" size={18} color={C_ACCENT} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.pkgTitle}>{t('credits.invite.row')}</Text>
+            <Text style={styles.pkgSub}>{t('credits.invite.rowSub')}</Text>
+          </View>
+          <MaterialIcons name="chevron-right" size={20} color="#555" />
+        </TouchableOpacity>
+
         <TouchableOpacity onPress={handleRestore} disabled={busy} style={{ padding: 12 }}>
           <Text style={styles.restoreText}>{t('paywall.restore')}</Text>
         </TouchableOpacity>
@@ -224,4 +290,11 @@ const styles = StyleSheet.create({
   legalLinks: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 4 },
   legalLink: { color: '#999', fontSize: 12, textDecorationLine: 'underline' },
   legalDot: { color: '#555', fontSize: 12 },
+  packsBox: { backgroundColor: C_CARD, borderRadius: 14, padding: 16, gap: 12, marginTop: 8 },
+  packsTitle: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  packsSub: { color: '#888', fontSize: 12, lineHeight: 17 },
+  packRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  packBtn: { backgroundColor: C_ACCENT, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, minWidth: 72, alignItems: 'center' },
+  packBtnText: { color: '#062023', fontSize: 13, fontWeight: '800' },
+  inviteRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C_CARD, borderRadius: 14, padding: 16 },
 });

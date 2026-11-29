@@ -5,6 +5,16 @@ PATCH, grundlegender Umbau → MAJOR. Die aktuelle Version steht in `VERSION`.
 Ausgeliefert wird mit `scripts/deploy-admin.sh` (setzt den Git-Tag
 `admin-v<Version>` und blendet Version + Commit im Panel ein).
 
+## 1.9.0 – 2026-11-29
+- Neuer Tab „Finanzen“: Einnahmen (netto, aus RevenueCat), KI-Kosten nach
+  Zahler (Gratis, Friends, Bonus, Premium, Pakete), Fixkosten, Ergebnis pro
+  Monat, Prognose, teuerste Nutzer, Einladungen.
+- Kostenbremse einstellbar: Gratis-Budget pro Monat, optionale harte
+  Obergrenze, Warnschwelle; Einstellungen für „Freunde werben Freunde“.
+- Nutzer-Detail: Friends-Stufe vergeben/entziehen, Guthaben gutschreiben,
+  Zahler je Anfrage, Einladung.
+- Standard-Limits: dritte Stufe „Friends“.
+
 ## 1.8.0 – 2026-11-28
 - Dashboard → „Nutzung der Funktionen“: neue Kachel „Smartwatches“ mit der
   Verteilung der Uhren-Marken aus Profil → Smartwatch (`profiles.watch_brand`,

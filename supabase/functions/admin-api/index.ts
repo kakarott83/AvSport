@@ -34,6 +34,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 import { isOriginAllowed, isUuid, parseAllowedOrigins, parseOptionalLimit, readAal } from './security.ts';
+import { sanitizeFinanceSettings } from './finance.ts';
 import { sanitizeTipInput } from './tips.ts';
 
 const ALLOWED_ORIGINS = parseAllowedOrigins(Deno.env.get('ADMIN_ALLOWED_ORIGINS'));
@@ -233,7 +234,9 @@ Deno.serve(async (req) => {
     }
 
     case 'set_defaults': {
-      if (body.tier !== 'free' && body.tier !== 'premium') return json({ error: 'tier muss free oder premium sein.' }, 400);
+      if (body.tier !== 'free' && body.tier !== 'friends' && body.tier !== 'premium') {
+        return json({ error: 'tier muss free, friends oder premium sein.' }, 400);
+      }
       const daily = parseOptionalLimit(body.dailyRequestLimit, { integer: true });
       const monthly = parseOptionalLimit(body.monthlyRequestLimit, { integer: true });
       const cost = parseOptionalLimit(body.monthlyCostCapUsd, { integer: false });
@@ -257,6 +260,53 @@ Deno.serve(async (req) => {
     case 'list_audit': {
       const r = await rpc('admin_list_audit', { p_limit: 300 });
       return r.response ?? json({ ok: true, data: r.data });
+    }
+
+    // ── Finanzen, Stufen, Guthaben ──────────────────────────────────────────
+    case 'finance': {
+      const months = typeof body.months === 'number' ? Math.min(Math.max(Math.trunc(body.months), 1), 24) : 12;
+      const r = await rpc('admin_get_finance', { p_months: months });
+      return r.response ?? json({ ok: true, data: r.data });
+    }
+
+    case 'set_finance_settings': {
+      const parsed = sanitizeFinanceSettings(body.settings);
+      if (!parsed.ok) return json({ error: parsed.error }, 400);
+      const r = await rpc('admin_set_finance_settings', { p_settings: parsed.value, p_admin_id: user.id });
+      if (r.response) return r.response;
+      await audit('set_finance_settings', null, parsed.value as Record<string, unknown>);
+      return json({ ok: true });
+    }
+
+    case 'set_ai_tier': {
+      if (!isUuid(targetUserId)) return json({ error: 'userId fehlt.' }, 400);
+      if (body.tier !== 'free' && body.tier !== 'friends') return json({ error: 'tier muss free oder friends sein.' }, 400);
+      const r = await rpc('admin_set_ai_tier', { p_user_id: targetUserId, p_tier: body.tier });
+      if (r.response) return r.response;
+      await audit('set_ai_tier', targetUserId, { tier: body.tier });
+      return json({ ok: true });
+    }
+
+    case 'grant_credits': {
+      if (!isUuid(targetUserId)) return json({ error: 'userId fehlt.' }, 400);
+      const groups = ['scan', 'training_plan', 'meal_plan', 'bonus'];
+      if (typeof body.group !== 'string' || !groups.includes(body.group)) return json({ error: 'Ungültige Guthaben-Art.' }, 400);
+      const amount = typeof body.amount === 'number' ? body.amount : Number(body.amount);
+      if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 500) {
+        return json({ error: 'Menge muss eine ganze Zahl zwischen -500 und 500 (≠ 0) sein.' }, 400);
+      }
+      const r = await rpc('ai_grant_credits', {
+        p_user_id: targetUserId,
+        p_group: body.group,
+        p_amount: amount,
+        p_source: 'admin',
+        p_transaction_id: null,
+        p_product_id: null,
+        p_created_by: user.id,
+      });
+      if (r.response) return r.response;
+      await audit('grant_credits', targetUserId, { group: body.group, amount });
+      return json({ ok: true });
     }
 
     // ── Tipp des Tages ──────────────────────────────────────────────────────

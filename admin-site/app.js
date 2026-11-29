@@ -117,6 +117,8 @@ const REASON_LABELS = {
   daily_limit: 'Tageslimit erreicht',
   monthly_limit: 'Monatslimit erreicht',
   monthly_cost_cap: 'Kostenlimit erreicht',
+  service_budget: 'Gratis-Budget leer',
+  global_budget: 'Obergrenze erreicht',
 };
 
 const FEATURE_LABELS = {
@@ -126,6 +128,7 @@ const FEATURE_LABELS = {
   training_plan: 'KI-Trainingsplan',
   exercise_detail: 'Übungs-Details',
   meal_plan: 'KI-Speiseplan',
+  meal_swap: 'Mahlzeit tauschen',
   unknown: 'Unbekannt',
   unbekannt: 'Vor Tracking (alt)',
 };
@@ -144,6 +147,9 @@ const AUDIT_LABELS = {
   activate_tip: 'Tipp aktiviert',
   deactivate_tip: 'Tipp deaktiviert',
   delete_tip: 'Tipp gelöscht',
+  set_finance_settings: 'Finanz-Einstellungen geändert',
+  set_ai_tier: 'Stufe geändert',
+  grant_credits: 'Guthaben gutgeschrieben',
 };
 
 function isBanned(u) {
@@ -154,6 +160,7 @@ function badges(u) {
   const q = u.quota ?? {};
   const out = [];
   if (u.is_premium) out.push('<span class="badge badge-accent">Premium</span>');
+  else if (q.tier === 'friends') out.push('<span class="badge badge-accent">Friends</span>');
   if (q.unlimited) out.push('<span class="badge">Unbegrenzt</span>');
   if (isBanned(u)) out.push('<span class="badge badge-danger">Account gesperrt</span>');
   if (q.blocked) out.push('<span class="badge badge-danger">KI gesperrt</span>');
@@ -337,6 +344,7 @@ const loaders = {
   feedback: loadFeedback,
   audit: loadAudit,
   tips: loadTips,
+  finance: loadFinance,
 };
 
 function activateTab(name) {
@@ -352,7 +360,9 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
 // ── Nutzer & Limits ─────────────────────────────────────────────────────────
 
 let usageRows = [];
-let limitDefaults = { free: {}, premium: {} };
+let limitDefaults = { free: {}, friends: {}, premium: {} };
+const TIER_LABELS = { free: 'Free', friends: 'Friends', premium: 'Premium' };
+const CREDIT_LABELS = { scan: 'Analysen', training_plan: 'Trainingspläne', meal_plan: 'Speisepläne', bonus: 'Bonus (alle Funktionen)' };
 
 async function loadUsage() {
   const el = $('usage-content');
@@ -518,8 +528,10 @@ async function openUserDetail(userId) {
 
   $('detail-title').textContent = u.email ?? userId;
   $('detail-sub').textContent =
-    `${u.is_premium ? 'Premium' + (u.premium_product ? ` (${u.premium_product})` : '') : 'Free'} · ` +
-    `registriert ${fmtDate(u.signed_up_at)} · letzter Login ${fmtDateTime(u.last_sign_in_at)} · ID ${userId}`;
+    `${u.is_premium ? 'Premium' + (u.premium_product ? ` (${u.premium_product})` : '') : TIER_LABELS[q.tier] ?? 'Free'} · ` +
+    `registriert ${fmtDate(u.signed_up_at)} · letzter Login ${fmtDateTime(u.last_sign_in_at)} · ID ${userId}` +
+    (u.referred_by ? ` · eingeladen von ${u.referred_by}` : '') +
+    (Number(u.invited) > 0 ? ` · hat ${u.invited} eingeladen` : '');
 
   content.innerHTML = `
     <div class="detail-badges">${badges({ ...u, quota: q })}</div>
@@ -540,7 +552,7 @@ async function openUserDetail(userId) {
 
     <div class="card">
       <h2>Limits für diesen Nutzer</h2>
-      <p class="muted">Leere Felder = Standard für ${q.tier === 'premium' ? 'Premium' : 'Free'} (änderbar unter „Standard-Limits“).</p>
+      <p class="muted">Leere Felder = Standard für ${TIER_LABELS[q.tier] ?? 'Free'} (änderbar unter „Standard-Limits“).</p>
       <form id="limits-form" class="form-grid">
         <label>Anfragen pro Tag
           <input name="daily" type="number" min="0" step="1" value="${inputValue(o.daily_request_limit)}" placeholder="${placeholder(def.daily_request_limit)}" /></label>
@@ -581,6 +593,21 @@ async function openUserDetail(userId) {
             <p class="muted">Manuelle Vergabe. Ein späteres Store-Event von RevenueCat kann das überschreiben.</p></div>
           <button id="act-premium" class="btn-secondary">${u.is_premium ? 'Premium entziehen' : 'Premium geben'}</button>
         </div>
+        <div class="action">
+          <div><strong>Friends ${u.ai_tier === 'friends' ? 'aktiv' : 'inaktiv'}</strong>
+            <p class="muted">Familie &amp; Freunde: kostenlos mit eigenem Monatskontingent (Standard-Limits → Friends).${u.is_premium ? ' Greift erst, wenn kein Premium aktiv ist.' : ''}</p></div>
+          <button id="act-friends" class="btn-secondary">${u.ai_tier === 'friends' ? 'Friends entziehen' : 'Friends geben'}</button>
+        </div>
+        <div class="action">
+          <div><strong>Guthaben</strong>
+            <p class="muted">Aktuell: ${Object.keys(q.credits ?? {}).length ? Object.entries(q.credits).map(([g, n]) => `${escapeHtml(CREDIT_LABELS[g] ?? g)} ${fmtNum(n)}`).join(' · ') : 'keins'}.
+              Wird erst nach dem Gratis-Kontingent verbraucht. Negative Menge zieht ab.</p>
+            <div class="inline-form">
+              <select id="credit-group">${Object.entries(CREDIT_LABELS).map(([k, v]) => `<option value="${k}">${escapeHtml(v)}</option>`).join('')}</select>
+              <input id="credit-amount" type="number" step="1" min="-500" max="500" value="5" style="width:6em" />
+            </div></div>
+          <button id="act-credits" class="btn-secondary">Gutschreiben</button>
+        </div>
       </div>
     </div>
 
@@ -600,6 +627,7 @@ async function openUserDetail(userId) {
         { label: 'Funktion', render: (r) => escapeHtml(FEATURE_LABELS[r.feature ?? 'unbekannt'] ?? r.feature) },
         { label: 'Status', render: (r) => (r.status === 'error' ? '<span class="badge badge-danger">Fehler</span>' : 'OK') },
         { key: 'total_tokens', label: 'Tokens', num: true },
+        { label: 'Zahler', render: (r) => escapeHtml(PAYER_LABELS[r.paid_by ?? 'unknown'] ?? r.paid_by) },
         { label: 'Kosten', num: true, render: (r) => fmtUsd(r.cost_usd, 4) },
         { label: 'Fehler', render: (r) => `<span class="clip">${escapeHtml(r.error_message ?? '')}</span>` },
       ])}
@@ -646,6 +674,17 @@ async function openUserDetail(userId) {
     if (!confirm(banned ? 'Account entsperren?' : 'Account komplett sperren? Der Nutzer kann sich dann nicht mehr anmelden.')) return;
     run(e.currentTarget, 'set_account_banned', { banned: !banned }, banned ? 'Account entsperrt.' : 'Account gesperrt.');
   });
+  $('act-friends').addEventListener('click', (e) => {
+    const isFriends = u.ai_tier === 'friends';
+    if (!confirm(isFriends ? 'Friends-Stufe entziehen?' : 'Diesem Nutzer die Friends-Stufe geben?')) return;
+    run(e.currentTarget, 'set_ai_tier', { tier: isFriends ? 'free' : 'friends' }, 'Stufe geändert.');
+  });
+  $('act-credits').addEventListener('click', (e) => {
+    const group = $('credit-group').value;
+    const amount = Number($('credit-amount').value);
+    if (!confirm(`${amount > 0 ? '+' : ''}${amount} ${CREDIT_LABELS[group]} ${amount > 0 ? 'gutschreiben' : 'abziehen'}?`)) return;
+    run(e.currentTarget, 'grant_credits', { group, amount }, 'Guthaben geändert.');
+  });
   $('act-premium').addEventListener('click', (e) => {
     if (!confirm(u.is_premium ? 'Premium für diesen Nutzer entziehen?' : 'Premium für diesen Nutzer aktivieren?')) return;
     run(e.currentTarget, 'set_premium', { isPremium: !u.is_premium }, 'Premium-Status geändert.');
@@ -662,12 +701,14 @@ async function loadDefaults() {
     limitDefaults = Object.fromEntries((rows ?? []).map((d) => [d.tier, d]));
     el.innerHTML =
       `<p class="muted intro">Gelten für alle Nutzer ohne eigene Limits. Leeres Feld = kein Limit dieser Art.
-       Gezählt werden erfolgreiche KI-Anfragen; Tage und Monate nach deutscher Zeit.</p>` +
-      ['free', 'premium']
+       Das Monatskontingent zählt nur echte KI-Aktionen (Essensanalyse, Trainingsplan, Speiseplan) als gemeinsamen Topf;
+       Übungs-Details und „Mahlzeit tauschen“ zählen dort nicht, wohl aber beim Kostenlimit. Tage und Monate nach deutscher Zeit.
+       Das Budget für alle Gratis-Nutzer zusammen steht unter „Finanzen“.</p>` +
+      ['free', 'friends', 'premium']
         .map((tier) => {
           const d = limitDefaults[tier] ?? {};
           return `<div class="card">
-            <h2>${tier === 'premium' ? 'Premium' : 'Free'}</h2>
+            <h2>${TIER_LABELS[tier]}</h2>
             <form class="form-grid defaults-form" data-tier="${tier}">
               <label>Anfragen pro Tag<input name="daily" type="number" min="0" step="1" value="${inputValue(d.daily_request_limit)}" placeholder="kein Limit" /></label>
               <label>Anfragen pro Monat<input name="monthly" type="number" min="0" step="1" value="${inputValue(d.monthly_request_limit)}" placeholder="kein Limit" /></label>
@@ -704,6 +745,226 @@ async function loadDefaults() {
     el.innerHTML = `<p class="error">${escapeHtml(err.message)}</p>`;
   }
 }
+
+// ── Finanzen ────────────────────────────────────────────────────────────────
+
+const PAYER_LABELS = {
+  free: 'Gratis',
+  friends: 'Friends',
+  bonus: 'Bonus (Einladungen)',
+  premium: 'Premium-Abo',
+  credit: 'Gekaufte Pakete',
+  unlimited: 'Unbegrenzt (Admin)',
+  unknown: 'Vor Tracking',
+};
+const UNPAID_PAYERS = ['free', 'friends', 'bonus', 'unknown'];
+
+function fmtEur(value, digits = 2) {
+  return Number(value ?? 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+let financeData = null;
+
+async function loadFinance() {
+  const el = $('finance-content');
+  el.innerHTML = 'Lade…';
+  try {
+    financeData = await callAdminApi('finance', { months: 12 });
+    renderFinance();
+  } catch (err) {
+    el.innerHTML = `<p class="error">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+function renderFinance() {
+  const d = financeData;
+  const s = d.settings ?? {};
+  const rate = Number(s.usd_per_eur) || 1.08;
+  const toEur = (usd) => Number(usd ?? 0) / rate;
+  const fixedEur = (s.fixed_costs ?? []).reduce((a, f) => a + Number(f.eur_month ?? 0), 0);
+  const pictoUsd = Number(d.pictogram_cost_usd ?? 0.039);
+
+  const monthRow = (m) => {
+    const aiEur = toEur(Number(m.ai_cost_usd) + Number(m.pictograms) * pictoUsd);
+    const revEur = toEur(m.revenue_net_usd);
+    return { ...m, aiEur, revEur, fixedEur, resultEur: revEur - aiEur - fixedEur };
+  };
+  const months = (d.months ?? []).map(monthRow);
+  const cur = months[0] ?? monthRow({ ai_cost_usd: 0, pictograms: 0, revenue_net_usd: 0, ai_cost_by_payer: {} });
+
+  // Prognose: bisherige KI-Kosten linear aufs Monatsende hochgerechnet
+  const now = new Date(d.now);
+  const start = new Date(d.month_start);
+  const end = new Date(start);
+  end.setMonth(end.getMonth() + 1);
+  const elapsed = Math.max((now - start) / (end - start), 0.03);
+  const forecastAiEur = cur.aiEur / elapsed;
+
+  const payer = cur.ai_cost_by_payer ?? {};
+  const unpaidUsd = UNPAID_PAYERS.reduce((a, k) => a + Number(payer[k] ?? 0), 0);
+  const totalUsd = Number(cur.ai_cost_usd ?? 0);
+  const warn = Number(s.warn_pct ?? 80) / 100;
+  const ratioFree = s.free_budget_usd != null && Number(s.free_budget_usd) > 0 ? unpaidUsd / Number(s.free_budget_usd) : null;
+  const ratioTotal = s.total_budget_usd != null && Number(s.total_budget_usd) > 0 ? totalUsd / Number(s.total_budget_usd) : null;
+  const alerts = [];
+  if (ratioFree != null && ratioFree >= 1) alerts.push('Das Gratis-Budget ist aufgebraucht: Kostenlose KI-Nutzung pausiert bis Monatsende.');
+  else if (ratioFree != null && ratioFree >= warn) alerts.push(`Das Gratis-Budget ist zu ${Math.round(ratioFree * 100)} % verbraucht.`);
+  if (ratioTotal != null && ratioTotal >= 1) alerts.push('Die harte Obergrenze ist erreicht: Alle KI-Funktionen pausieren.');
+  else if (ratioTotal != null && ratioTotal >= warn) alerts.push(`Die harte Obergrenze ist zu ${Math.round(ratioTotal * 100)} % erreicht.`);
+  if (cur.resultEur < 0 && Number(cur.revenue_net_usd) > 0) alerts.push('Diesen Monat liegen die Kosten über den Einnahmen.');
+
+  const tiers = d.tiers ?? {};
+  const premiumCostEur = toEur(payer.premium ?? 0);
+  const perPremium = Number(tiers.premium) > 0 ? premiumCostEur / Number(tiers.premium) : null;
+  const freeCount = Number(tiers.free ?? 0) + Number(tiers.friends ?? 0);
+  const perFree = freeCount > 0 ? toEur(unpaidUsd) / freeCount : null;
+  const credits = d.credits_outstanding ?? {};
+  const ref = d.referrals ?? {};
+
+  $('finance-content').innerHTML = `
+    ${alerts.length ? `<div class="card kpi-bad"><h2>Achtung</h2>${alerts.map((a) => `<p>${escapeHtml(a)}</p>`).join('')}</div>` : ''}
+
+    <section class="kpi-section tone-money">
+    <h3 class="section-title">Dieser Monat</h3>
+    <div class="grid kpi-grid">
+      ${kpiTile('Einnahmen (netto)', fmtEur(cur.revEur), `nach Steuer und Store-Gebühr · brutto ${fmtEur(toEur(cur.revenue_gross_usd))}`)}
+      ${kpiTile('KI-Kosten', fmtEur(cur.aiEur), `Prognose Monatsende ${fmtEur(forecastAiEur)} · ${fmtNum(cur.ai_requests)} Anfragen`, 'kpi-accent')}
+      ${kpiTile('Fixkosten', fmtEur(fixedEur), (s.fixed_costs ?? []).map((f) => escapeHtml(f.name)).join(' · ') || 'keine eingetragen')}
+      ${kpiTile('Ergebnis', fmtEur(cur.resultEur), 'Einnahmen − KI − Fixkosten', cur.resultEur >= 0 ? 'kpi-good' : 'kpi-bad')}
+    </div>
+    <div class="grid kpi-grid">
+      <div class="card kpi"><h2>Gratis-Budget (unbezahlte KI)</h2>
+        ${usageCell(unpaidUsd, s.free_budget_usd, { money: true })}
+        <p class="muted">Gratis, Friends, Einladungs-Bonus. Ist es voll, pausiert nur die kostenlose Nutzung.</p></div>
+      <div class="card kpi"><h2>Harte Obergrenze (alle KI)</h2>
+        ${usageCell(totalUsd, s.total_budget_usd, { money: true })}
+        <p class="muted">${s.total_budget_usd == null ? 'Aus. Premium und Pakete sind nur durch ihr eigenes Kostenlimit begrenzt.' : 'Ist sie erreicht, pausieren alle KI-Funktionen.'}</p></div>
+      ${kpiTile('KI-Kosten pro Premium-Nutzer', perPremium == null ? '–' : fmtEur(perPremium, 3), `${fmtNum(tiers.premium)} Abonnenten · Monatsabo bringt netto ca. ${fmtEur(4.99 * (1 - 0.16 - 0.15))}`)}
+      ${kpiTile('KI-Kosten pro Gratis-Nutzer', perFree == null ? '–' : fmtEur(perFree, 3), `${fmtNum(tiers.free)} Gratis · ${fmtNum(tiers.friends)} Friends`)}
+    </div>
+    </section>
+
+    <div class="card">
+      <h2>KI-Kosten nach Zahler (dieser Monat)</h2>
+      ${table(Object.entries(payer).map(([k, v]) => ({ k, v: Number(v) })).sort((a, b) => b.v - a.v), [
+        { label: 'Wer bezahlt', render: (r) => escapeHtml(PAYER_LABELS[r.k] ?? r.k) + (UNPAID_PAYERS.includes(r.k) ? ' <span class="badge badge-muted">unbezahlt</span>' : '') },
+        { label: 'Kosten', num: true, render: (r) => `${fmtUsd(r.v, 4)} <span class="muted">(${fmtEur(toEur(r.v), 3)})</span>` },
+      ])}
+      <p class="muted">Offenes Guthaben: ${Object.keys(credits).length ? Object.entries(credits).map(([g, n]) => `${escapeHtml(CREDIT_LABELS[g] ?? g)} ${fmtNum(n)}`).join(' · ') : 'keins'}</p>
+    </div>
+
+    <div class="card">
+      <h2>Monatsverlauf</h2>
+      ${table(months, [
+        { key: 'month', label: 'Monat' },
+        { label: 'Einnahmen netto', num: true, render: (r) => fmtEur(r.revEur) },
+        { label: 'KI-Kosten', num: true, render: (r) => fmtEur(r.aiEur) },
+        { label: 'Fixkosten', num: true, render: (r) => fmtEur(r.fixedEur) },
+        { label: 'Ergebnis', num: true, render: (r) => `<strong style="color:var(${r.resultEur >= 0 ? '--green' : '--danger'})">${fmtEur(r.resultEur)}</strong>` },
+        { label: 'Test-Käufe', num: true, render: (r) => (r.sandbox_events ? fmtNum(r.sandbox_events) : '–') },
+      ])}
+      <p class="muted">Fixkosten mit den aktuellen Werten gerechnet. Test-Käufe (Sandbox) zählen nicht als Einnahme.
+        Netto = geschätzt nach Umsatzsteuer und Store-Gebühr (Werte von RevenueCat, sonst 16 % + 15 %).</p>
+    </div>
+
+    <div class="card">
+      <h2>KI-Kosten nach Funktion (dieser Monat)</h2>
+      ${table(d.cost_by_feature_month ?? [], [
+        { label: 'Funktion', render: (r) => escapeHtml(FEATURE_LABELS[r.feature] ?? r.feature) },
+        { label: 'Zahler', render: (r) => escapeHtml(PAYER_LABELS[r.paid_by] ?? r.paid_by) },
+        { key: 'requests', label: 'Anfragen', num: true },
+        { label: 'Kosten', num: true, render: (r) => fmtUsd(r.cost_usd, 4) },
+        { label: 'pro Anfrage', num: true, render: (r) => fmtUsd(Number(r.cost_usd) / Math.max(Number(r.requests), 1), 4) },
+      ])}
+    </div>
+
+    <div class="card">
+      <h2>Teuerste Nutzer (dieser Monat)</h2>
+      ${table(d.top_cost_users_month ?? [], [
+        { label: 'Nutzer', render: (r) => escapeHtml(r.email ?? r.user_id ?? '–') },
+        { key: 'requests', label: 'Anfragen', num: true },
+        { label: 'Kosten', num: true, render: (r) => fmtUsd(r.cost_usd, 4) },
+      ], { rowAttr: (r) => (r.user_id ? `class="clickable" data-user="${escapeHtml(r.user_id)}"` : '') })}
+    </div>
+
+    <div class="card">
+      <h2>Freunde werben Freunde</h2>
+      <p>${fmtNum(ref.total)} Einladungen eingelöst · ${fmtNum(ref.rewarded)} belohnt · ${fmtNum(ref.month)} diesen Monat</p>
+      ${table(ref.top ?? [], [
+        { label: 'Werber', render: (r) => escapeHtml(r.email ?? r.referrer_id) },
+        { key: 'invited', label: 'Eingeladen', num: true },
+        { key: 'rewarded', label: 'Belohnt', num: true },
+      ])}
+    </div>
+
+    <div class="card">
+      <h2>Einstellungen</h2>
+      <form id="finance-form" class="form-grid">
+        <label>Gratis-Budget pro Monat ($)
+          <input name="free_budget_usd" type="number" min="0" step="0.01" value="${inputValue(s.free_budget_usd)}" placeholder="kein Budget" /></label>
+        <label>Harte Obergrenze alle KI ($)
+          <input name="total_budget_usd" type="number" min="0" step="0.01" value="${inputValue(s.total_budget_usd)}" placeholder="aus" /></label>
+        <label>Warnung ab (%)
+          <input name="warn_pct" type="number" min="1" max="100" step="1" value="${inputValue(s.warn_pct)}" /></label>
+        <label>Wechselkurs (1 € = … $)
+          <input name="usd_per_eur" type="number" min="0.5" max="3" step="0.0001" value="${inputValue(s.usd_per_eur)}" /></label>
+        <label class="wide">Fixkosten pro Monat (eine Zeile pro Posten: Name; Betrag in €)
+          <textarea name="fixed_costs" rows="4">${escapeHtml((s.fixed_costs ?? []).map((f) => `${f.name}; ${String(f.eur_month).replace('.', ',')}`).join('\n'))}</textarea></label>
+        <label class="checkbox"><input name="referral_enabled" type="checkbox" ${s.referral_enabled ? 'checked' : ''} /> Einladungen aktiv</label>
+        <label>Bonus für Eingeladene (KI-Aktionen)
+          <input name="referral_bonus_new" type="number" min="0" max="100" step="1" value="${inputValue(s.referral_bonus_new)}" /></label>
+        <label>Bonus für Werbende
+          <input name="referral_bonus_referrer" type="number" min="0" max="100" step="1" value="${inputValue(s.referral_bonus_referrer)}" /></label>
+        <label>Max. Einladungen pro Person
+          <input name="referral_max" type="number" min="0" max="1000" step="1" value="${inputValue(s.referral_max)}" /></label>
+        <div class="form-actions wide"><button type="submit" class="btn-primary">Speichern</button>
+          <span class="muted">Zuletzt geändert ${fmtDateTime(s.updated_at)}</span></div>
+      </form>
+      <p class="muted">Gratis-Budget: Obergrenze für alle KI-Kosten, die niemand bezahlt (Gratis, Friends, Einladungs-Bonus).
+        Premium-Nutzer und gekaufte Pakete laufen weiter. Die Grenzen pro Nutzer stehen unter „Standard-Limits“.</p>
+    </div>`;
+
+  $('finance-content').querySelectorAll('tr[data-user]').forEach((tr) =>
+    tr.addEventListener('click', () => openUserDetail(tr.dataset.user)));
+
+  const form = $('finance-form');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    const fixed = String(f.get('fixed_costs') ?? '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const i = line.lastIndexOf(';');
+        return i < 0 ? { name: line, eur_month: '' } : { name: line.slice(0, i).trim(), eur_month: line.slice(i + 1).trim() };
+      });
+    const btn = form.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      await callAdminApi('set_finance_settings', {
+        settings: {
+          free_budget_usd: f.get('free_budget_usd'),
+          total_budget_usd: f.get('total_budget_usd'),
+          warn_pct: f.get('warn_pct'),
+          usd_per_eur: f.get('usd_per_eur'),
+          fixed_costs: fixed,
+          referral_enabled: f.get('referral_enabled') === 'on',
+          referral_bonus_new: f.get('referral_bonus_new'),
+          referral_bonus_referrer: f.get('referral_bonus_referrer'),
+          referral_max: f.get('referral_max'),
+        },
+      });
+      toast('Einstellungen gespeichert.');
+      loadFinance();
+    } catch (err) {
+      toast(err.message, true);
+      btn.disabled = false;
+    }
+  });
+}
+
+$('finance-refresh').addEventListener('click', loadFinance);
 
 // ── Protokoll ─────────────────────────────────────────────────────────────
 

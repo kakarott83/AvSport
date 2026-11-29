@@ -18,6 +18,7 @@
 import { NativeModules, Platform } from 'react-native';
 import Purchases, {
   LOG_LEVEL,
+  type PurchasesStoreProduct,
   type CustomerInfo,
   type PurchasesOffering,
   type PurchasesPackage,
@@ -235,4 +236,43 @@ export function addPremiumListener(listener: PremiumListener): () => void {
   const wrapped = (info: CustomerInfo) => listener(isPremiumFromInfo(info));
   Purchases.addCustomerInfoUpdateListener(wrapped);
   return () => Purchases.removeCustomerInfoUpdateListener(wrapped);
+}
+
+// ─── Einzelkäufe (KI-Pakete) ─────────────────────────────────────────────────
+
+/**
+ * Verbrauchsartikel in App Store Connect / Play Console (gleiche IDs) und in
+ * RevenueCat. Gutgeschrieben wird serverseitig vom Webhook
+ * (supabase/functions/revenuecat-webhook/credits.ts) — die App zeigt nur an.
+ */
+export const CREDIT_PACKS = [
+  { id: 'avora_scans_20', group: 'scan', amount: 20, titleKey: 'credits.packs.scans', subKey: 'credits.packs.scansSub', icon: 'photo-camera' },
+  { id: 'avora_training_plan', group: 'training_plan', amount: 1, titleKey: 'credits.packs.trainingPlan', subKey: 'credits.packs.trainingPlanSub', icon: 'fitness-center' },
+  { id: 'avora_meal_plan', group: 'meal_plan', amount: 1, titleKey: 'credits.packs.mealPlan', subKey: 'credits.packs.mealPlanSub', icon: 'restaurant-menu' },
+] as const;
+
+export type CreditPack = (typeof CREDIT_PACKS)[number];
+
+/** Store-Produkte der Pakete (Preis in Landeswährung); leer ohne RevenueCat. */
+export async function getCreditPackProducts(): Promise<Record<string, PurchasesStoreProduct>> {
+  if (!configured) return {};
+  try {
+    const products = await Purchases.getProducts(CREDIT_PACKS.map((p) => p.id), Purchases.PRODUCT_CATEGORY.NON_SUBSCRIPTION);
+    const out: Record<string, PurchasesStoreProduct> = {};
+    for (const product of products) out[product.identifier.split(':')[0]] = product;
+    return out;
+  } catch (err) {
+    console.warn('[Purchases] getProducts (Pakete) fehlgeschlagen:', err);
+    return {};
+  }
+}
+
+/** Kauft ein Paket. Wirft `PurchaseCancelledError` bei Abbruch. */
+export async function purchaseCreditPack(product: PurchasesStoreProduct): Promise<void> {
+  try {
+    await Purchases.purchaseStoreProduct(product);
+  } catch (err) {
+    if (isUserCancelled(err)) throw new PurchaseCancelledError();
+    throw err;
+  }
 }

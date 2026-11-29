@@ -13,8 +13,8 @@
  * Texte: lib/i18n/translations/legal.ts (Deutsch ist maßgeblich, Englisch ist
  * eine Übersetzung).
  *
- * TODO(Betreiber): Die Platzhalter im Abschnitt "Impressum" mit den echten
- * Anbieter-Angaben nach § 5 DDG / § 18 MStV ersetzen.
+ * Öffentliche Fassungen (Store-URLs): docs/impressum.html, docs/datenschutz.html,
+ * docs/nutzungsbedingungen.html → https://milan-muc.de/avorasport/
  */
 
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -33,10 +33,11 @@ export default function LegalScreen() {
       {/* ── Impressum ── */}
       <Section title={t('legal.imprint.title')}>
         <Text style={styles.body}>{t('legal.imprint.info')}</Text>
-        <Text style={styles.placeholder}>{t('legal.imprint.address')}</Text>
+        <Text style={styles.body}>{t('legal.imprint.address')}</Text>
         <Text style={styles.body}>{t('legal.imprint.contact')}</Text>
-        <Text style={styles.placeholder}>{t('legal.imprint.contactDetails')}</Text>
+        <Text style={styles.body}>{t('legal.imprint.contactDetails')}</Text>
         <Text style={styles.hint}>{t('legal.imprint.responsible')}</Text>
+        <Text style={styles.hint}>{t('legal.imprint.dispute')}</Text>
       </Section>
 
       {/* ── Datenschutzerklärung (Pflicht für beide Stores) ── */}
@@ -52,6 +53,8 @@ export default function LegalScreen() {
         <Text style={styles.body}>{t('legal.privacy.dataContent')}</Text>
         <Text style={styles.body}>{t('legal.privacy.dataHealth')}</Text>
         <Text style={styles.body}>{t('legal.privacy.dataPhotos')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.dataWatch')}</Text>
+        <Text style={styles.body}>{t('legal.privacy.dataPurchases')}</Text>
         <Text style={styles.body}>{t('legal.privacy.dataTech')}</Text>
 
         <Text style={styles.subTitle}>{t('legal.privacy.purposeTitle')}</Text>
@@ -102,6 +105,12 @@ export default function LegalScreen() {
 
         <Text style={styles.subTitle}>{t('legal.terms.liabilityTitle')}</Text>
         <Text style={styles.body}>{t('legal.terms.liability')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.terms.betaTitle')}</Text>
+        <Text style={styles.body}>{t('legal.terms.beta')}</Text>
+
+        <Text style={styles.subTitle}>{t('legal.terms.lawTitle')}</Text>
+        <Text style={styles.body}>{t('legal.terms.law')}</Text>
         <Text style={styles.hint}>{t('legal.terms.asOf')}</Text>
       </Section>
 
@@ -117,6 +126,8 @@ export default function LegalScreen() {
         <Text style={styles.body}>{t('legal.subscription.offer')}</Text>
         <Text style={styles.body}>{t('legal.subscription.billing')}</Text>
         <Text style={styles.body}>{t('legal.subscription.terms')}</Text>
+        <Text style={styles.body}>{t('legal.subscription.credits')}</Text>
+        <Text style={styles.body}>{t('legal.subscription.referral')}</Text>
       </Section>
 
       {/* ── Allgemein ── */}
@@ -150,14 +161,5 @@ const styles = StyleSheet.create({
   cardTitle: { color: '#fff', fontSize: 15, fontWeight: '800' },
   subTitle: { color: '#eee', fontSize: 13, fontWeight: '700', marginTop: 4 },
   body: { color: '#ccc', fontSize: 13, lineHeight: 19 },
-  placeholder: {
-    color: '#888',
-    fontSize: 13,
-    lineHeight: 20,
-    fontStyle: 'italic',
-    backgroundColor: '#161616',
-    borderRadius: 10,
-    padding: 12,
-  },
   hint: { color: '#777', fontSize: 12, lineHeight: 17 },
 });

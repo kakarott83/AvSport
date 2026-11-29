@@ -284,3 +284,4 @@ tr.row-inactive td:first-child { opacity: 1; }
 .tip-langs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 .tip-lang { display: flex; flex-direction: column; gap: 10px; }
 .tip-lang label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+.inline-form { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
