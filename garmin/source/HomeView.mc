@@ -26,9 +26,7 @@ class HomeView extends WatchUi.View {
     var mTileR as Number = 0;
     var mCx as Number = 0;
     var mCy as Number = 0;
-    var mBtnY as Number = 0;
-    var mBtnW as Number = 0;
-    var mBtnH as Number = 0;
+
 
     function initialize() {
         View.initialize();
@@ -114,8 +112,8 @@ class HomeView extends WatchUi.View {
         if (mTileR <= 0) {
             return -1;
         }
-        // Training-Button unten (großzügige Trefferfläche)
-        if (y >= mBtnY - 10 && y <= mBtnY + mBtnH + 14 && (x - mCx).abs() <= mBtnW / 2 + 10) {
+        // Training-Kreis in der Mitte zuerst (liegt zwischen den anderen)
+        if (dist(x, y, mCx, mCy) <= mTileR + 6) {
             return 4;
         }
         for (var i = 0; i < 4; i++) {
@@ -206,14 +204,12 @@ class HomeView extends WatchUi.View {
         }
 
         // 2×2-Raster um die Bildschirmmitte
+        // 2-1-2: vier Kreise in den Ecken, Training in der Mitte
         mCx = w / 2;
-        mCy = (h * 47) / 100;
-        var dx = (w * 17) / 100;
-        var dy = (h * 16) / 100;
+        mCy = (h * 54) / 100;
+        var dx = (w * 26) / 100;
+        var dy = (h * 20) / 100;
         mTileR = (w * 14) / 100;
-        mBtnW = (w * 48) / 100;
-        mBtnH = (h * 11) / 100;
-        mBtnY = (h * 80) / 100;
         mTileX = [mCx - dx, mCx + dx, mCx - dx, mCx + dx];
         mTileY = [mCy - dy, mCy - dy, mCy + dy, mCy + dy];
 
@@ -223,7 +219,7 @@ class HomeView extends WatchUi.View {
         // kcal: „910 / übrig“, angetippt „1340 / von 2250“
         drawTile(dc, 0, Rings.ratio(kcal, kcalGoal), Rings.COLOR_KCAL, Rings.TRACK_KCAL,
             mSelected == 0 ? kcal.format("%d") : (remaining < 0 ? 0 : remaining).format("%d"),
-            mSelected == 0 ? goalText(kcalGoal.format("%d"), kcalGoal) : WatchUi.loadResource(Rez.Strings.KcalLeft) as String);
+            mSelected == 0 ? goalText(kcalGoal.format("%d"), kcalGoal) : kcalLabel(dc));
         drawTile(dc, 1, Rings.ratio(steps, stepGoal), Rings.COLOR_STEPS, Rings.TRACK_STEPS,
             stepsText,
             mSelected == 1 ? goalText(stepGoal.format("%d"), stepGoal) : WatchUi.loadResource(Rez.Strings.Steps) as String);
@@ -234,6 +230,18 @@ class HomeView extends WatchUi.View {
             Store.liters(water) + " l", WatchUi.loadResource(Rez.Strings.Water) as String);
 
         drawTrainingButton(dc);
+    }
+
+    // Nutzbare Textbreite im Kreis auf Höhe `offset` über/unter der Mitte (ohne Ring)
+    function innerWidth(offset as Number) as Number {
+        var r = mTileR - mTileR / 6 - 2;
+        return (2 * Math.sqrt(r * r - offset * offset)).toNumber();
+    }
+
+    // „kcal übrig“ — passt es nicht in den Kreis, nur „kcal“
+    function kcalLabel(dc as Graphics.Dc) as String {
+        var label = WatchUi.loadResource(Rez.Strings.KcalLeft) as String;
+        return dc.getTextWidthInPixels(label, Graphics.FONT_XTINY) <= innerWidth(18) ? label : "kcal";
     }
 
     function goalText(goal as String, goalValue as Number) as String {
@@ -247,41 +255,40 @@ class HomeView extends WatchUi.View {
         var y = mTileY[i] as Number;
         Rings.draw(dc, x, y, mTileR, mTileR / 6, progress, color, track);
 
-        var inner = (mTileR * 2) - (mTileR / 3) - 10;
-        var fit = Ui.fitText(dc, value, inner, [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY]);
+        var fit = Ui.fitText(dc, value, innerWidth(10), [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY]);
         dc.setColor(mSelected == i ? Graphics.COLOR_WHITE : color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y - 10, fit[0] as Graphics.FontType, fit[1] as String,
+        dc.drawText(x, y - 9, fit[0] as Graphics.FontType, fit[1] as String,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        var sub = Ui.fitText(dc, label, inner, [Graphics.FONT_XTINY]);
+        var sub = Ui.fitText(dc, label, innerWidth(18), [Graphics.FONT_XTINY]);
         dc.setColor(Rings.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y + 22, Graphics.FONT_XTINY, sub[1] as String,
+        dc.drawText(x, y + 18, Graphics.FONT_XTINY, sub[1] as String,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    // Großer Training-Button unten: Hantel + „Training“
+    // Training-Kreis in der Mitte: gefüllt, Hantel + „Training“
     function drawTrainingButton(dc as Graphics.Dc) as Void {
-        var x = mCx - mBtnW / 2;
+        var r = mTileR;
         dc.setColor(0x0E3B2A, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(x, mBtnY, mBtnW, mBtnH, mBtnH / 2);
-        dc.setPenWidth(2);
-        dc.setColor(Rings.COLOR_KCAL, Graphics.COLOR_TRANSPARENT);
-        dc.drawRoundedRectangle(x, mBtnY, mBtnW, mBtnH, mBtnH / 2);
+        dc.fillCircle(mCx, mCy, r);
+        dc.setPenWidth(r / 6);
+        dc.setColor(0x00E5FF, Graphics.COLOR_TRANSPARENT);
+        dc.drawCircle(mCx, mCy, r);
         dc.setPenWidth(1);
 
-        var label = WatchUi.loadResource(Rez.Strings.Training) as String;
-        var font = Graphics.FONT_SMALL;
-        var textW = dc.getTextWidthInPixels(label, font);
-        var iconW = 30;
-        var startX = mCx - (iconW + 8 + textW) / 2;
-        var cy = mBtnY + mBtnH / 2;
         // Hantel
+        var cy = mCy - 10;
+        var bw = (r * 9) / 10;
+        var x0 = mCx - bw / 2;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(startX + 6, cy - 2, iconW - 12, 4);
-        dc.fillRoundedRectangle(startX + 4, cy - 9, 5, 18, 2);
-        dc.fillRoundedRectangle(startX + iconW - 9, cy - 9, 5, 18, 2);
-        dc.fillRoundedRectangle(startX, cy - 6, 4, 12, 2);
-        dc.fillRoundedRectangle(startX + iconW - 4, cy - 6, 4, 12, 2);
-        dc.drawText(startX + iconW + 8, cy, font, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.fillRectangle(x0 + 6, cy - 2, bw - 12, 4);
+        dc.fillRoundedRectangle(x0 + 4, cy - 9, 5, 18, 2);
+        dc.fillRoundedRectangle(x0 + bw - 9, cy - 9, 5, 18, 2);
+        dc.fillRoundedRectangle(x0, cy - 6, 4, 12, 2);
+        dc.fillRoundedRectangle(x0 + bw - 4, cy - 6, 4, 12, 2);
+
+        var label = Ui.fitText(dc, WatchUi.loadResource(Rez.Strings.Training) as String, innerWidth(18), [Graphics.FONT_XTINY]);
+        dc.drawText(mCx, mCy + 18, Graphics.FONT_XTINY, label[1] as String,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
 
