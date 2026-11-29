@@ -4,10 +4,10 @@ Gegenstück zur Wear-OS-App (`docs/wear-os.md`). Gleiche Funktionen
 (Tagesübersicht, Wasser, laufendes Training), gleiches JS-API
 (`modules/wear-sync`), Datenaustausch über **WatchConnectivity**.
 
-> **Status:** Code vorbereitet, **nicht im TestFlight-Build**. Die Watch-App
-> wird nur mit `AVORA_APPLE_WATCH=1` eingebunden (`app.config.js`). Ohne die
-> Variable baut iOS wie bisher; das Profil im Profil-Screen bleibt dann
-> ausgeblendet (`isWatchAppBundled()` = false).
+> **Status:** App-ID + Profil `AvoraSportWatch` angelegt (Secret
+> `IOS_WATCH_PROVISION_PROFILE_BASE64`). Der TestFlight-Workflow baut mit
+> `AVORA_APPLE_WATCH=1` und signiert pro Target — die Watch-App ist ab dem
+> nächsten Build auf `main` dabei. Lokal/ohne Variable baut iOS weiter ohne Watch.
 
 ## Aufbau
 
