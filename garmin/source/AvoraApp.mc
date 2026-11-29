@@ -21,8 +21,9 @@ class AvoraApp extends Application.AppBase {
     }
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
-        var view = new MainView();
-        return [view, new MainDelegate(view)];
+        seedDemo(); // nur im Simulator-Build (demo.jungle), sonst leer
+        var view = new HomeView();
+        return [view, new HomeDelegate(view)];
     }
 
     (:glance)

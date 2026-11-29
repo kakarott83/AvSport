@@ -1,7 +1,23 @@
 # Garmin-App (Connect IQ)
 
-Widget mit Glance für Garmin-Uhren (zuerst Venu 2 / 2S / 2 Plus):
-kcal heute / Ziel, Wasser / Ziel, Wasser per Menü (+250 / +500 ml) eintragen.
+Widget mit Glance für Garmin-Uhren (Venu 2 / 2S / 2 Plus, vívoactive 5):
+
+- **Startseite:** Ringe wie im App-Dashboard (kcal grün, Schritte orange — von
+  der Uhr selbst —, Protein rot, Wasser blau), Mitte „Noch X kcal“, Legende.
+  Tippen → Menü (Wasser, Training, Aktualisieren).
+- **Wasser:** eigener Bildschirm mit Ring, Tippen → +250 / 330 / 500 / 750 ml.
+- **Training:** Pläne (bei Split-Plänen mit Tag) → Start auf der Uhr: Übung,
+  Satz x/y, Wdh. × Gewicht bzw. Zeit-Countdown, Puls, Pausen-Ring mit Vibration,
+  Zirkel mit Runden. Jeder Satz → `exercise_logs` (kcal wie die App).
+- **Logo oben auf jeder Seite** → zurück zur Startseite (im Training mit
+  Rückfrage). Unterseiten ersetzen sich gegenseitig (`switchToView`), darunter
+  liegt immer die Startseite.
+- **Glance:** „910 kcal übrig · 1,5 l“ + Balken (kcal, Wasser).
+
+Hinweise zum Code: `BehaviorDelegate` liefert beim Tippen nur `onSelect` ohne
+Koordinaten — Seiten mit Logo nutzen deshalb `PageDelegate` (InputDelegate).
+Texte, die die Glance nutzt, brauchen `scope="glance"`. `Menu2` ist auf der
+Venu 2 immer weiß → eigenes `DarkMenu`. `FONT_NUMBER_*` enthält nur Ziffern.
 
 ## Aufbau
 
@@ -48,6 +64,10 @@ SDK="$APPDATA/Garmin/ConnectIQ/Sdks/<connectiq-sdk-…>/bin"
 "$SDK/monkeyc" -f garmin/monkey.jungle -e -r -y ~/.avora/garmin/developer_key.der -o garmin/bin/avorasport.iq            # Store-Paket
 "$SDK/monkeydo" garmin/bin/avorasport-venu2.prg venu2                                                                     # Simulator
 ```
+
+Simulator mit Beispieldaten (ohne Server): `-f garmin/demo.jungle` statt
+`monkey.jungle`, dann `monkeydo … venu2`. `Demo.mc` ist im normalen Build
+ausgeschlossen (`excludeAnnotations`). Für die Uhr mit `-r` (Release) bauen.
 
 ## Auf die eigene Uhr (ohne Store)
 

@@ -43,6 +43,8 @@ module Store {
         Application.Storage.setValue(KEY_SUMMARY, {
             "kcalEaten" => data["kcalEaten"],
             "kcalGoal" => data["kcalGoal"],
+            "proteinG" => data["proteinG"],
+            "proteinGoalG" => data["proteinGoalG"],
             "waterMl" => data["waterMl"],
             "waterGoalMl" => data["waterGoalMl"],
             "day" => dayKey()
@@ -78,7 +80,12 @@ module Store {
 
     // 1234 ml → "1,2" (deutsch) bzw. "1.2"
     function liters(ml as Number) as String {
-        var text = (ml / 1000.0).format("%.1f");
+        return decimal(ml / 1000.0);
+    }
+
+    // Eine Nachkommastelle, auf Deutsch mit Komma
+    function decimal(value as Float) as String {
+        var text = value.format("%.1f");
         if (System.getDeviceSettings().systemLanguage == System.LANGUAGE_DEU) {
             var idx = text.find(".");
             if (idx != null) {

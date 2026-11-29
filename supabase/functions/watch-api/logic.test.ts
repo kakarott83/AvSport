@@ -1,5 +1,11 @@
+import { WORKOUT_MET, estimateWorkoutKcal } from '../../../lib/calorieBurn';
 import {
   PAIR_CODE_ALPHABET,
+  WATCH_WORKOUT_MET,
+  boundedInt,
+  boundedNumber,
+  estimateKcal,
+  short,
   cleanDeviceName,
   localDayRange,
   makePairCode,
@@ -47,5 +53,20 @@ describe('watch-api logic', () => {
   it('säubert Gerätenamen', () => {
     expect(cleanDeviceName('Venu 2 <script>')).toBe('Venu 2 script');
     expect(cleanDeviceName('')).toBeNull();
+  });
+
+  it('rechnet kcal exakt wie die App (lib/calorieBurn.ts)', () => {
+    expect(WATCH_WORKOUT_MET).toEqual(WORKOUT_MET);
+    for (const [sec, kg, circuit, f] of [[90, 80, false, 1], [300, null, true, 1.2], [45, 62.5, false, null], [0, 80, true, 1]] as const) {
+      expect(estimateKcal(sec, kg, circuit, f)).toBe(estimateWorkoutKcal(sec, kg, circuit ? 'circuit' : 'strength', f));
+    }
+  });
+
+  it('prüft Zahlen und kürzt Texte', () => {
+    expect(boundedInt('12', 0, 1000)).toBe(12);
+    expect(boundedInt(-1, 0, 1000)).toBeNull();
+    expect(boundedInt(null, 0, 10)).toBeNull();
+    expect(boundedNumber(42.55, 0, 1000)).toBe(42.6);
+    expect(short('  Bankdrücken mit sehr langem Namen, der nicht auf die Uhr passt ', 20)).toBe('Bankdrücken mit sehr');
   });
 });

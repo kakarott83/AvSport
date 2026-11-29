@@ -82,10 +82,10 @@ export async function removeGarminDevice(id: string): Promise<boolean> {
  * Lädt kcal- und Wasserziel für die Uhr hoch (vom Dashboard aufgerufen).
  * Nur wenn eine Garmin-Uhr gekoppelt ist und sich die Ziele geändert haben.
  */
-export async function syncWatchGoals(kcalGoal: number, waterGoalMl: number): Promise<void> {
+export async function syncWatchGoals(kcalGoal: number, waterGoalMl: number, proteinGoalG = 0): Promise<void> {
   try {
     if ((await AsyncStorage.getItem(LINKED_KEY)) !== '1') return;
-    const key = `${Math.round(kcalGoal)}|${Math.round(waterGoalMl)}`;
+    const key = `${Math.round(kcalGoal)}|${Math.round(waterGoalMl)}|${Math.round(proteinGoalG)}`;
     if ((await AsyncStorage.getItem(GOALS_KEY)) === key) return;
 
     const { data: { user } } = await supabase.auth.getUser();
@@ -94,6 +94,7 @@ export async function syncWatchGoals(kcalGoal: number, waterGoalMl: number): Pro
       user_id: user.id,
       kcal_goal: Math.round(kcalGoal),
       water_goal_ml: Math.round(waterGoalMl),
+      protein_goal_g: proteinGoalG > 0 ? Math.round(proteinGoalG) : null,
       updated_at: new Date().toISOString(),
     });
     if (error) {

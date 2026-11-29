@@ -59,3 +59,41 @@ export function cleanDeviceName(value: unknown): string | null {
   const name = value.replace(/[^\p{L}\p{N} ._()+-]/gu, '').trim().slice(0, 60);
   return name || null;
 }
+
+// ── Training von der Uhr ──────────────────────────────────────────────────────
+
+/** MET-Werte wie lib/calorieBurn.ts (WORKOUT_MET) — Test prüft Gleichstand. */
+export const WATCH_WORKOUT_MET = { strength: 5.0, circuit: 7.0 } as const;
+const DEFAULT_WEIGHT_KG = 70;
+
+/** Gleiche Formel wie estimateWorkoutKcal in lib/calorieBurn.ts. */
+export function estimateKcal(
+  seconds: number,
+  weightKg: number | null | undefined,
+  circuit: boolean,
+  intensityFactor: number | null | undefined,
+): number {
+  if (!Number.isFinite(seconds) || seconds <= 0) return 0;
+  const kg = weightKg != null && weightKg > 0 ? weightKg : DEFAULT_WEIGHT_KG;
+  const met = circuit ? WATCH_WORKOUT_MET.circuit : WATCH_WORKOUT_MET.strength;
+  const factor = intensityFactor != null && intensityFactor > 0 ? intensityFactor : 1;
+  return Math.max(0, Math.round(((met * 3.5 * kg) / 200) * (seconds / 60) * factor));
+}
+
+/** Zahl in [min, max] runden, sonst null. */
+export function boundedInt(value: unknown, min: number, max: number): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) && n >= min && n <= max ? n : null;
+}
+
+export function boundedNumber(value: unknown, min: number, max: number): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 10) / 10 : null;
+}
+
+/** Kurze Texte für die Uhr (Speicher ist knapp). */
+export function short(value: unknown, max = 40): string {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}

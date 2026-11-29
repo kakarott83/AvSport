@@ -12,8 +12,13 @@
  *   3. Uhr:  Anfragen mit Header X-Watch-Token: <token>
  *
  * Uhr-Aktionen (X-Watch-Token):
- *   { action: 'summary', tzOffsetMin }        → { paired, code?, kcalEaten, kcalGoal, waterMl, waterGoalMl }
+ *   { action: 'summary', tzOffsetMin }        → { paired, code?, kcalEaten, kcalGoal, proteinG,
+ *                                                 proteinGoalG, waterMl, waterGoalMl }
  *   { action: 'water_add', ml, tzOffsetMin }  → wie summary, nach dem Eintrag
+ *   { action: 'plans' }                       → { plans: [{ id, title, circuit, days: [{ id, label }] }] }
+ *   { action: 'plan', planId, dayId? }        → { title, circuit, rounds, restEx, restRound, exercises: [...] }
+ *   { action: 'log_set', exercise, reps?, weightKg?, durationSec?, totalSec, segmentSec, circuit }
+ *                                             → { ok, kcal }  (exercise_logs wie active-workout.tsx)
  *
  * Entkoppeln: die App löscht die Zeile in watch_links (RLS); danach antwortet
  * die Funktion der Uhr mit 401 → die Uhr startet die Kopplung neu.
@@ -26,7 +31,11 @@ import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 
 import {
   PAIR_CODE_TTL_MS,
+  boundedInt,
+  boundedNumber,
   cleanDeviceName,
+  estimateKcal,
+  short,
   localDayRange,
   makePairCode,
   normalizePairCode,
@@ -57,15 +66,18 @@ type Link = { id: string; user_id: string | null; pair_code: string | null; pair
 async function summary(admin: SupabaseClient, userId: string, tzOffsetMin: number) {
   const { startIso, endIso } = localDayRange(new Date(), tzOffsetMin);
   const [food, water, goals] = await Promise.all([
-    admin.from('food_logs').select('calories').eq('user_id', userId).gte('created_at', startIso).lt('created_at', endIso),
+    admin.from('food_logs').select('calories, protein').eq('user_id', userId).gte('created_at', startIso).lt('created_at', endIso),
     admin.from('water_intakes').select('ml').eq('user_id', userId).gte('created_at', startIso).lt('created_at', endIso),
-    admin.from('watch_goals').select('kcal_goal, water_goal_ml').eq('user_id', userId).maybeSingle(),
+    admin.from('watch_goals').select('kcal_goal, water_goal_ml, protein_goal_g').eq('user_id', userId).maybeSingle(),
   ]);
   if (food.error || water.error) throw food.error ?? water.error;
+  type FoodRow = { calories: number | null; protein: number | null };
   return {
     paired: true,
-    kcalEaten: Math.round((food.data ?? []).reduce((s, r: { calories: number | null }) => s + (r.calories ?? 0), 0)),
+    kcalEaten: Math.round((food.data ?? []).reduce((s, r: FoodRow) => s + (r.calories ?? 0), 0)),
     kcalGoal: goals.data?.kcal_goal ?? 0,
+    proteinG: Math.round((food.data ?? []).reduce((s, r: FoodRow) => s + (r.protein ?? 0), 0)),
+    proteinGoalG: goals.data?.protein_goal_g ?? 0,
     waterMl: (water.data ?? []).reduce((s, r: { ml: number | null }) => s + (r.ml ?? 0), 0),
     waterGoalMl: goals.data?.water_goal_ml ?? 0,
   };
@@ -170,6 +182,98 @@ Deno.serve(async (req) => {
       const { error } = await admin.from('water_intakes').insert({ user_id: link.user_id, ml });
       if (error) throw error;
       return json(await summary(admin, link.user_id, tzOffsetMin));
+    }
+
+    // ── Training ────────────────────────────────────────────────────────────
+    if (action === 'plans') {
+      const { data: plans, error } = await admin
+        .from('workout_plans')
+        .select('id, title, is_circuit')
+        .eq('user_id', link.user_id)
+        .order('created_at', { ascending: false })
+        .limit(15);
+      if (error) throw error;
+      const ids = (plans ?? []).map((p) => p.id);
+      const { data: days } = ids.length
+        ? await admin.from('plan_days').select('id, plan_id, label, day_index').in('plan_id', ids).order('day_index')
+        : { data: [] as { id: string; plan_id: string; label: string | null; day_index: number }[] };
+      return json({
+        plans: (plans ?? []).map((p) => ({
+          id: p.id,
+          title: short(p.title, 30),
+          circuit: !!p.is_circuit,
+          days: (days ?? []).filter((d) => d.plan_id === p.id).map((d) => ({ id: d.id, label: short(d.label, 30) })),
+        })),
+      });
+    }
+
+    if (action === 'plan') {
+      const { data: plan } = await admin
+        .from('workout_plans')
+        .select('id, title, is_circuit, circuit_rounds, rest_between_exercises_seconds, rest_between_rounds_seconds')
+        .eq('id', String(body.planId ?? ''))
+        .eq('user_id', link.user_id)
+        .maybeSingle();
+      if (!plan) return json({ error: 'Plan nicht gefunden.' }, 404);
+
+      let dayId = typeof body.dayId === 'string' ? body.dayId : null;
+      if (!dayId) {
+        const { data: firstDay } = await admin
+          .from('plan_days').select('id').eq('plan_id', plan.id).order('day_index').limit(1).maybeSingle();
+        dayId = firstDay?.id ?? null;
+      }
+      let query = admin
+        .from('plan_exercises')
+        .select('exercise_name, sets, reps, target_duration, target_weight_kg, rest_seconds')
+        .eq('plan_id', plan.id)
+        .order('order_index')
+        .limit(40);
+      if (dayId) query = query.eq('day_id', dayId);
+      const { data: exercises, error } = await query;
+      if (error) throw error;
+
+      return json({
+        title: short(plan.title, 30),
+        circuit: !!plan.is_circuit,
+        rounds: plan.circuit_rounds ?? 3,
+        restEx: plan.rest_between_exercises_seconds ?? 15,
+        restRound: plan.rest_between_rounds_seconds ?? 60,
+        exercises: (exercises ?? []).map((e) => ({
+          name: short(e.exercise_name),
+          sets: e.sets ?? 1,
+          reps: e.reps ?? 0,
+          duration: e.target_duration ?? 0,
+          weight: e.target_weight_kg != null ? Number(e.target_weight_kg) : 0,
+          rest: e.rest_seconds ?? 60,
+        })),
+      });
+    }
+
+    if (action === 'log_set') {
+      const exercise = short(body.exercise, 80);
+      if (!exercise) return json({ error: 'Übung fehlt.' }, 400);
+      const { data: profile } = await admin
+        .from('profiles')
+        .select('weight_kg, workout_intensity_factor')
+        .eq('id', link.user_id)
+        .maybeSingle();
+      const kcal = estimateKcal(
+        boundedInt(body.segmentSec, 0, 3600) ?? 0,
+        profile?.weight_kg ?? null,
+        body.circuit === true,
+        profile?.workout_intensity_factor ?? 1,
+      );
+      const { error } = await admin.from('exercise_logs').insert({
+        user_id: link.user_id,
+        exercise_name: exercise,
+        reps: boundedInt(body.reps, 1, 1000),
+        weight_kg: boundedNumber(body.weightKg, 0.1, 1000),
+        duration_seconds: boundedInt(body.durationSec, 0, 36000),
+        workout_total_seconds: boundedInt(body.totalSec, 0, 86400),
+        calories_burned: kcal,
+      });
+      if (error) throw error;
+      return json({ ok: true, kcal });
     }
 
     return json({ error: 'Unbekannte Aktion.' }, 400);
