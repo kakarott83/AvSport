@@ -34,6 +34,9 @@ import {
 import { isWearEnabled, setWearEnabled } from '@/lib/wearSync';
 import { getWatchStatus, isWearSyncAvailable } from '@/modules/wear-sync';
 
+/** Uhren, deren AvoraSport-App noch in der Beta-Phase ist (Garmin ist fertig). */
+const BETA_BRANDS: WatchBrand[] = ['apple', 'wearos'];
+
 const BRAND_ICONS: Record<WatchBrand, React.ComponentProps<typeof MaterialIcons>['name']> = {
   apple: 'watch',
   wearos: 'watch',
@@ -133,9 +136,12 @@ export default function SmartwatchScreen() {
               >
                 <MaterialIcons name={BRAND_ICONS[b]} size={20} color={selected ? '#00E5FF' : '#666'} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
-                    {t(`smartwatch.brands.${b}`)}
-                  </Text>
+                  <View style={styles.labelRow}>
+                    <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
+                      {t(`smartwatch.brands.${b}`)}
+                    </Text>
+                    {BETA_BRANDS.includes(b) && <Text style={styles.beta}>BETA</Text>}
+                  </View>
                   {hint ? <Text style={[styles.optionHint, isDetected && styles.detected]}>{hint}</Text> : null}
                 </View>
                 <MaterialIcons
@@ -155,6 +161,7 @@ export default function SmartwatchScreen() {
       {brand && NATIVE_WATCH_BRANDS.includes(brand) && (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('smartwatch.connectTitle')}</Text>
+          <Text style={styles.betaNote}>{t('smartwatch.betaNote')}</Text>
           {isWearSyncAvailable ? (
             <WearWatchSetting />
           ) : (
@@ -201,6 +208,10 @@ const styles = StyleSheet.create({
   optionText: { color: '#ccc', fontSize: 15, fontWeight: '600' },
   optionTextSelected: { color: '#fff' },
   optionHint: { color: '#666', fontSize: 12, marginTop: 2 },
+  labelRow:   { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  beta:       { color: '#121212', backgroundColor: '#FF9100', fontSize: 9, fontWeight: '800', letterSpacing: 0.6,
+                paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, overflow: 'hidden' },
+  betaNote:   { color: '#FF9100', fontSize: 12, lineHeight: 17, marginBottom: 8 },
   detected: { color: '#00E5FF' },
   body:   { color: '#aaa', fontSize: 14, lineHeight: 20 },
   error:  { color: '#FF5252', fontSize: 13, marginBottom: 12, textAlign: 'center' },

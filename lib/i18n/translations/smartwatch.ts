@@ -24,6 +24,7 @@ export default defineMessages(
       other: 'Coros, Suunto, Withings …',
     },
     connectTitle: 'AvoraSport auf der Uhr',
+    betaNote: 'Beta: Diese Uhr-App ist noch in der Testphase. Nicht alles ist schon perfekt – Rückmeldungen gern über Profil → Feedback.',
     appleSoon:
       'Die Apple-Watch-App ist in Arbeit. Bis dahin kommen Schritte und Aktivitätskalorien über Apple Health in die App – aktiviere dafür „Fitness-Daten teilen“ unter Profil → Geräte.',
     otherBrand:
@@ -55,6 +56,7 @@ export default defineMessages(
       other: 'Coros, Suunto, Withings …',
     },
     connectTitle: 'AvoraSport on your watch',
+    betaNote: 'Beta: This watch app is still being tested. Not everything is perfect yet – feedback welcome via Profile → Feedback.',
     appleSoon:
       'The Apple Watch app is in the works. Until then, steps and active calories come in via Apple Health – turn on “Share fitness data” under Profile → Devices.',
     otherBrand:

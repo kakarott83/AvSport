@@ -77,7 +77,7 @@ export default defineMessages(
       points: [
         'Sprache der App wählen: Deutsch oder Englisch.',
         'Apple Health bzw. Health Connect verbinden, um Schritte automatisch zu übernehmen.',
-        'Smartwatch auswählen (Geräte → Smartwatch): Mit einer Wear-OS-Uhr siehst du Kalorien, Wasser und dein Training direkt am Handgelenk.',
+        'Smartwatch auswählen (Geräte → Smartwatch): Mit Garmin – sowie als Beta mit Apple Watch und Wear OS – siehst du Kalorien, Wasser und dein Training direkt am Handgelenk.',
         'Wasserziel und Trink-Erinnerungen einstellen.',
         'Premium: hebt das tägliche KI-Limit auf.',
         'Feedback direkt an uns schicken — über „Feedback geben“ oder den kleinen Sprechblasen-Button unten links (lange drücken blendet ihn aus).',
@@ -160,7 +160,7 @@ export default defineMessages(
       points: [
         'Choose the app language: German or English.',
         'Connect Apple Health or Health Connect to import steps automatically.',
-        'Choose your smartwatch (Devices → Smartwatch): with a Wear OS watch you see calories, water and your workout right on your wrist.',
+        'Choose your smartwatch (Devices → Smartwatch): with Garmin – and in beta with Apple Watch and Wear OS – you see calories, water and your workout right on your wrist.',
         'Set your water goal and drink reminders.',
         'Premium: removes the daily AI limit.',
         'Send feedback directly to us — via “Give feedback” or the small speech-bubble button at the bottom left (long press hides it).',

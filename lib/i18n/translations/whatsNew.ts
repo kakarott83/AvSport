@@ -13,7 +13,7 @@ export default defineMessages(
       r2026_11_29: {
         smartwatch: {
           title: 'AvoraSport auf deiner Smartwatch',
-          text: 'Unter Profil → Geräte → Smartwatch wählst du deine Uhr. Auf Garmin, Apple Watch und Wear OS siehst du kcal, Schritte, Protein und Wasser, trägst Wasser ein und startest deine Trainingspläne direkt am Handgelenk.',
+          text: 'Unter Profil → Geräte → Smartwatch wählst du deine Uhr. Auf Garmin (sowie als Beta auf Apple Watch und Wear OS) siehst du kcal, Schritte, Protein und Wasser, trägst Wasser ein und startest deine Trainingspläne direkt am Handgelenk.',
         },
         ringDetails: {
           title: 'Ringe antippen',
@@ -100,7 +100,7 @@ export default defineMessages(
       r2026_11_29: {
         smartwatch: {
           title: 'AvoraSport on your smartwatch',
-          text: 'Pick your watch under Profile → Devices → Smartwatch. On Garmin, Apple Watch and Wear OS you see calories, steps, protein and water, log water and start your training plans right on your wrist.',
+          text: 'Pick your watch under Profile → Devices → Smartwatch. On Garmin (and in beta on Apple Watch and Wear OS) you see calories, steps, protein and water, log water and start your training plans right on your wrist.',
         },
         ringDetails: {
           title: 'Tap the rings',
