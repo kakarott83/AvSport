@@ -14,6 +14,9 @@
     <string id="Water">Wasser</string>
     <string id="Remaining">NOCH</string>
     <string id="Steps">Schritte</string>
+    <string id="GoalReached">Ziel erreicht!</string>
+    <string id="LeftFormat">Noch $1$</string>
+    <string id="ActiveMin">Aktiv-Min.</string>
     <string id="Protein">Protein</string>
     <string id="KcalLeft" scope="glance">kcal übrig</string>
     <string id="Training">Training</string>

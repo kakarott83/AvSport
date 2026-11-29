@@ -341,7 +341,8 @@ class HomeDelegate extends PageDelegate {
         } else if (hit == 4) {
             openTraining();
         } else if (hit >= 0) {
-            mView.showRing(hit);
+            var kinds = [MetricView.KCAL, MetricView.STEPS, MetricView.PROTEIN];
+            WatchUi.pushView(new MetricView(kinds[hit] as MetricView.Kind), new MetricDelegate(), WatchUi.SLIDE_LEFT);
         }
         return true;
     }
