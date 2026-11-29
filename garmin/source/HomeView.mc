@@ -6,22 +6,29 @@ import Toybox.System;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
-// Startseite: Kopplungscode bzw. Ringe wie im App-Dashboard + „Noch X kcal“.
-// Tippen öffnet das Menü (Wasser, Training, Aktualisieren).
+// Startseite: Kopplungscode bzw. vier Kreise (kcal, Schritte, Protein, Wasser)
+// im 2×2-Raster + Training-Knopf in der Mitte. Jeder Kreis ist antippbar:
+// kcal/Schritte/Protein zeigen kurz das Ziel, Wasser öffnet die Wasser-Seite,
+// der Mittel-Knopf die Trainingspläne. START öffnet das Menü.
 class HomeView extends WatchUi.View {
 
     var mStatus as String? = null;
     var mBusy as Boolean = false;
     var mPollTimer as Timer.Timer? = null;
 
-    // Ring-Details: welcher Ring angetippt wurde (0 kcal, 1 Schritte, 2 Protein, 3 Wasser; -1 keiner)
+    // Kreis mit eingeblendetem Ziel (0 kcal, 1 Schritte, 2 Protein, 3 Wasser; -1 keiner)
     var mSelected as Number = -1;
     var mSelectTimer as Timer.Timer? = null;
-    // Geometrie der Ringe (aus onUpdate) für die Treffer-Erkennung
+
+    // Kreise: Mittelpunkte relativ zur Bildschirmmitte, Radius (aus onUpdate, für Treffer)
+    var mTileX as Array = [0, 0, 0, 0];
+    var mTileY as Array = [0, 0, 0, 0];
+    var mTileR as Number = 0;
     var mCx as Number = 0;
     var mCy as Number = 0;
-    var mOuter as Number = 0;
-    var mGap as Number = 0;
+    var mBtnY as Number = 0;
+    var mBtnW as Number = 0;
+    var mBtnH as Number = 0;
 
     function initialize() {
         View.initialize();
@@ -102,28 +109,27 @@ class HomeView extends WatchUi.View {
         }
     }
 
-    // Welcher Ring liegt unter (x, y)? Auch die Legende zählt. -1 = keiner (Mitte, Rand)
-    function ringAt(x as Number, y as Number) as Number {
-        if (mGap <= 0) {
+    // Was liegt unter (x, y)? 0–3 = Kreis, 4 = Training-Knopf, -1 = nichts
+    function hitAt(x as Number, y as Number) as Number {
+        if (mTileR <= 0) {
             return -1;
         }
-        var w = System.getDeviceSettings().screenWidth;
-        var h = System.getDeviceSettings().screenHeight;
-        if (y >= (h * 76) / 100 && y <= (h * 94) / 100) {
-            var row = y < (h * 85) / 100 ? 0 : 1;
-            var col = x < (w * 53) / 100 ? 0 : 1;
-            return row * 2 + col;   // 0 kcal, 1 Schritte, 2 Protein, 3 Wasser
+        // Training-Button unten (großzügige Trefferfläche)
+        if (y >= mBtnY - 10 && y <= mBtnY + mBtnH + 14 && (x - mCx).abs() <= mBtnW / 2 + 10) {
+            return 4;
         }
-        var dx = x - mCx;
-        var dy = y - mCy;
-        var d = Math.sqrt(dx * dx + dy * dy).toNumber();
         for (var i = 0; i < 4; i++) {
-            var r = mOuter - i * mGap;
-            if ((d - r).abs() <= mGap / 2 + 2) {
+            if (dist(x, y, mTileX[i] as Number, mTileY[i] as Number) <= mTileR + 8) {
                 return i;
             }
         }
         return -1;
+    }
+
+    function dist(x1 as Number, y1 as Number, x2 as Number, y2 as Number) as Number {
+        var dx = x1 - x2;
+        var dy = y1 - y2;
+        return Math.sqrt(dx * dx + dy * dy).toNumber();
     }
 
     function showRing(index as Number) as Void {
@@ -199,82 +205,83 @@ class HomeView extends WatchUi.View {
             stepGoal = info.stepGoal != null ? info.stepGoal as Number : 0;
         }
 
-        var cx = w / 2;
-        var cy = (h * 47) / 100;
-        var outer = (w * 31) / 100;
-        var ring = w / 28;      // Ringbreite
-        var gap = ring + 3;
-        mCx = cx;
-        mCy = cy;
-        mOuter = outer;
-        mGap = gap;
+        // 2×2-Raster um die Bildschirmmitte
+        mCx = w / 2;
+        mCy = (h * 47) / 100;
+        var dx = (w * 17) / 100;
+        var dy = (h * 16) / 100;
+        mTileR = (w * 14) / 100;
+        mBtnW = (w * 48) / 100;
+        mBtnH = (h * 11) / 100;
+        mBtnY = (h * 80) / 100;
+        mTileX = [mCx - dx, mCx + dx, mCx - dx, mCx + dx];
+        mTileY = [mCy - dy, mCy - dy, mCy + dy, mCy + dy];
 
-        Rings.draw(dc, cx, cy, outer, ring, Rings.ratio(kcal, kcalGoal), Rings.COLOR_KCAL, Rings.TRACK_KCAL);
-        Rings.draw(dc, cx, cy, outer - gap, ring, Rings.ratio(steps, stepGoal), Rings.COLOR_STEPS, Rings.TRACK_STEPS);
-        Rings.draw(dc, cx, cy, outer - 2 * gap, ring, Rings.ratio(protein, proteinGoal), Rings.COLOR_PROTEIN, Rings.TRACK_PROTEIN);
-        Rings.draw(dc, cx, cy, outer - 3 * gap, ring, Rings.ratio(water, waterGoal), Rings.COLOR_WATER, Rings.TRACK_WATER);
-
-        // Ring angetippt → dessen Stand in der Mitte statt „Noch X kcal“
-        if (mSelected >= 0) {
-            var labels = ["kcal", WatchUi.loadResource(Rez.Strings.Steps), WatchUi.loadResource(Rez.Strings.Protein),
-                WatchUi.loadResource(Rez.Strings.Water)];
-            var colors = [Rings.COLOR_KCAL, Rings.COLOR_STEPS, Rings.COLOR_PROTEIN, Rings.COLOR_WATER];
-            var value;
-            var unit;
-            if (mSelected == 0) {
-                value = kcal.format("%d"); unit = kcalGoal > 0 ? "/ " + kcalGoal.format("%d") : "";
-            } else if (mSelected == 1) {
-                value = steps.format("%d"); unit = stepGoal > 0 ? "/ " + stepGoal.format("%d") : "";
-            } else if (mSelected == 2) {
-                value = protein.format("%d") + " g"; unit = proteinGoal > 0 ? "/ " + proteinGoal.format("%d") + " g" : "";
-            } else {
-                value = Store.liters(water) + " l"; unit = waterGoal > 0 ? "/ " + Store.liters(waterGoal) + " l" : "";
-            }
-            var color = colors[mSelected] as Number;
-            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, cy - (h * 6) / 100, Graphics.FONT_XTINY, labels[mSelected] as String,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, cy + (h * 1) / 100, Graphics.FONT_SMALL, value,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            dc.setColor(Rings.MUTED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, cy + (h * 7) / 100, Graphics.FONT_XTINY, unit,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            drawLegend(dc, w, h);
-            return;
-        }
-
-        // Mitte: „NOCH / 1234 / kcal“ wie in der App
         var remaining = kcalGoal - kcal;
-        dc.setColor(Rings.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy - (h * 6) / 100, Graphics.FONT_XTINY, WatchUi.loadResource(Rez.Strings.Remaining) as String,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.setColor(remaining < 0 ? 0xF44336 : Rings.COLOR_KCAL, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy + (h * 1) / 100, Graphics.FONT_SMALL, (remaining < 0 ? 0 : remaining).format("%d"),
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.setColor(Rings.MUTED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy + (h * 7) / 100, Graphics.FONT_XTINY, "kcal",
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var stepsText = steps >= 10000 ? (steps / 1000).format("%d") + "k" : steps.format("%d");
 
-        drawLegend(dc, w, h);
+        // kcal: „910 / übrig“, angetippt „1340 / von 2250“
+        drawTile(dc, 0, Rings.ratio(kcal, kcalGoal), Rings.COLOR_KCAL, Rings.TRACK_KCAL,
+            mSelected == 0 ? kcal.format("%d") : (remaining < 0 ? 0 : remaining).format("%d"),
+            mSelected == 0 ? goalText(kcalGoal.format("%d"), kcalGoal) : WatchUi.loadResource(Rez.Strings.KcalLeft) as String);
+        drawTile(dc, 1, Rings.ratio(steps, stepGoal), Rings.COLOR_STEPS, Rings.TRACK_STEPS,
+            stepsText,
+            mSelected == 1 ? goalText(stepGoal.format("%d"), stepGoal) : WatchUi.loadResource(Rez.Strings.Steps) as String);
+        drawTile(dc, 2, Rings.ratio(protein, proteinGoal), Rings.COLOR_PROTEIN, Rings.TRACK_PROTEIN,
+            protein.format("%d") + " g",
+            mSelected == 2 ? goalText(proteinGoal.format("%d") + " g", proteinGoal) : WatchUi.loadResource(Rez.Strings.Protein) as String);
+        drawTile(dc, 3, Rings.ratio(water, waterGoal), Rings.COLOR_WATER, Rings.TRACK_WATER,
+            Store.liters(water) + " l", WatchUi.loadResource(Rez.Strings.Water) as String);
+
+        drawTrainingButton(dc);
     }
 
-    // Legende wie in der App: wofür stehen die Ringe?
-    function drawLegend(dc as Graphics.Dc, w as Number, h as Number) as Void {
-        var y1 = (h * 81) / 100;
-        var y2 = (h * 89) / 100;
-        drawLegendItem(dc, (w * 32) / 100, y1, Rings.COLOR_KCAL, "kcal");
-        drawLegendItem(dc, (w * 58) / 100, y1, Rings.COLOR_STEPS, WatchUi.loadResource(Rez.Strings.Steps) as String);
-        drawLegendItem(dc, (w * 32) / 100, y2, Rings.COLOR_PROTEIN, WatchUi.loadResource(Rez.Strings.Protein) as String);
-        drawLegendItem(dc, (w * 58) / 100, y2, Rings.COLOR_WATER, WatchUi.loadResource(Rez.Strings.Water) as String);
+    function goalText(goal as String, goalValue as Number) as String {
+        return goalValue > 0 ? (WatchUi.loadResource(Rez.Strings.Of) as String) + " " + goal : "–";
     }
 
-    // Farbpunkt + Text, linksbündig ab x
-    function drawLegendItem(dc as Graphics.Dc, x as Number, y as Number, color as Number, label as String) as Void {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x, y, 6);
-        dc.setColor(0xCCCCCC, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + 12, y, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    // Ein Kreis: Fortschrittsring + Wert + Beschriftung
+    function drawTile(dc as Graphics.Dc, i as Number, progress as Float, color as Number, track as Number,
+            value as String, label as String) as Void {
+        var x = mTileX[i] as Number;
+        var y = mTileY[i] as Number;
+        Rings.draw(dc, x, y, mTileR, mTileR / 6, progress, color, track);
+
+        var inner = (mTileR * 2) - (mTileR / 3) - 10;
+        var fit = Ui.fitText(dc, value, inner, [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY]);
+        dc.setColor(mSelected == i ? Graphics.COLOR_WHITE : color, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, y - 10, fit[0] as Graphics.FontType, fit[1] as String,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var sub = Ui.fitText(dc, label, inner, [Graphics.FONT_XTINY]);
+        dc.setColor(Rings.MUTED, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, y + 22, Graphics.FONT_XTINY, sub[1] as String,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // Großer Training-Button unten: Hantel + „Training“
+    function drawTrainingButton(dc as Graphics.Dc) as Void {
+        var x = mCx - mBtnW / 2;
+        dc.setColor(0x0E3B2A, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(x, mBtnY, mBtnW, mBtnH, mBtnH / 2);
+        dc.setPenWidth(2);
+        dc.setColor(Rings.COLOR_KCAL, Graphics.COLOR_TRANSPARENT);
+        dc.drawRoundedRectangle(x, mBtnY, mBtnW, mBtnH, mBtnH / 2);
+        dc.setPenWidth(1);
+
+        var label = WatchUi.loadResource(Rez.Strings.Training) as String;
+        var font = Graphics.FONT_SMALL;
+        var textW = dc.getTextWidthInPixels(label, font);
+        var iconW = 30;
+        var startX = mCx - (iconW + 8 + textW) / 2;
+        var cy = mBtnY + mBtnH / 2;
+        // Hantel
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(startX + 6, cy - 2, iconW - 12, 4);
+        dc.fillRoundedRectangle(startX + 4, cy - 9, 5, 18, 2);
+        dc.fillRoundedRectangle(startX + iconW - 9, cy - 9, 5, 18, 2);
+        dc.fillRoundedRectangle(startX, cy - 6, 4, 12, 2);
+        dc.fillRoundedRectangle(startX + iconW - 4, cy - 6, 4, 12, 2);
+        dc.drawText(startX + iconW + 8, cy, font, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
 
@@ -310,20 +317,35 @@ class HomeDelegate extends PageDelegate {
         return openMenu();
     }
 
-    // Tippen auf einen Ring → dessen Stand; sonst (Mitte, Legende) → Menü
+    // Kreis antippen: kcal/Schritte/Protein → Ziel einblenden, Wasser → Wasser-Seite,
+    // Mitte → Training. Daneben nichts (versehentliche Tipps öffnen kein Menü).
     function onTap(event as WatchUi.ClickEvent) as Boolean {
         if (Ui.isLogoTap(event)) {
             return true;
         }
-        if (mView.isPaired()) {
-            var xy = event.getCoordinates();
-            var ring = mView.ringAt(xy[0], xy[1]);
-            if (ring >= 0) {
-                mView.showRing(ring);
-                return true;
-            }
+        if (!mView.isPaired()) {
+            mView.refresh();
+            return true;
         }
-        return openMenu();
+        var xy = event.getCoordinates();
+        var hit = mView.hitAt(xy[0], xy[1]);
+        if (hit == 3) {
+            openWater();
+        } else if (hit == 4) {
+            openTraining();
+        } else if (hit >= 0) {
+            mView.showRing(hit);
+        }
+        return true;
+    }
+
+    function openWater() as Void {
+        var view = new WaterView();
+        WatchUi.pushView(view, new WaterDelegate(view), WatchUi.SLIDE_LEFT);
+    }
+
+    function openTraining() as Void {
+        WatchUi.pushView(new PlansLoadingView(), new LogoDelegate(), WatchUi.SLIDE_LEFT);
     }
 
     function openMenu() as Boolean {

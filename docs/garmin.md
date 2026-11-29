@@ -2,9 +2,10 @@
 
 Widget mit Glance für Garmin-Uhren (Venu 2 / 2S / 2 Plus, vívoactive 5):
 
-- **Startseite:** Ringe wie im App-Dashboard (kcal grün, Schritte orange — von
-  der Uhr selbst —, Protein rot, Wasser blau), Mitte „Noch X kcal“, Legende.
-  Tippen → Menü (Wasser, Training, Aktualisieren).
+- **Startseite:** vier Kreise im 2×2-Raster — kcal übrig (grün), Schritte der
+  Uhr (orange), Protein (rot), Wasser (blau). Antippen: kcal/Schritte/Protein
+  zeigen 4 s das Ziel, Wasser öffnet die Wasser-Seite. Großer Button
+  **Training** unten → Pläne. START-Taste → Menü (inkl. Aktualisieren).
 - **Wasser:** eigener Bildschirm mit Ring, Tippen → +250 / 330 / 500 / 750 ml.
 - **Training:** Pläne (bei Split-Plänen mit Tag) → Start auf der Uhr: Übung,
   Satz x/y, Wdh. × Gewicht bzw. Zeit-Countdown, Puls, Pausen-Ring mit Vibration,
