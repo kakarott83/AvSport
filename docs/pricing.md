@@ -49,6 +49,14 @@ Trainingsplan ≈ 0,5 ct, Speiseplan ≈ 1 ct, Übungs-Details ≈ 1,4 ct.
 - App: `components/AiQuotaCard.tsx`, `app/(app)/invite.tsx`, Paywall mit Paketen,
   `components/PremiumHintCard.tsx`.
 
+## Angelegte Produkte
+
+| Store | Produkt | ID |
+|---|---|---|
+| Apple | Abo Monat (Gruppe „AvoraSport Premium“, ID 22638388) | `AvoraPremiumMonthly` |
+| Apple | Abo Jahr | `AvoraPremiumYearly` |
+| Apple | Pakete (Verbrauchsartikel) | `avora_scans_20`, `avora_training_plan`, `avora_meal_plan` |
+
 ## Einrichtung (offen, durch dich)
 
 1. **App Store Connect** → App → *In-App-Käufe* → drei **Verbrauchsartikel**
