@@ -46,6 +46,6 @@ export async function regenerateMeal(
   const proteinMin = Math.round((targets.protein * kcal) / Math.max(targets.kcal, 1));
 
   const prompt = buildRegenerateMealPrompt(prefs, meal.slot, kcal, proteinMin, allMealNames(plan), getLanguage());
-  const text = await geminiRequest([{ text: prompt }], 'meal_plan');
+  const text = await geminiRequest([{ text: prompt }], 'meal_swap');
   return parseSingleMealResponse(text, meal.id, meal.slot);
 }

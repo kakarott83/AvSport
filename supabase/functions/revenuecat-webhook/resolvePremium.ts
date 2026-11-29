@@ -6,6 +6,12 @@
  * Event-Doku: https://www.revenuecat.com/docs/webhooks/event-types-and-fields
  */
 
+const CREDIT_PRODUCT_IDS = new Set(['avora_scans_20', 'avora_training_plan', 'avora_meal_plan']);
+
+function isCreditProduct(productId: string | undefined): boolean {
+  return CREDIT_PRODUCT_IDS.has((productId ?? '').trim().split(':')[0]);
+}
+
 export interface RevenueCatEvent {
   type?: string;
   app_user_id?: string;
@@ -49,6 +55,10 @@ export function resolvePremiumState(
 
   const userId = (event.app_user_id ?? event.original_app_user_id ?? '').trim();
   if (!userId) return null;
+
+  // KI-Pakete (Verbrauchsartikel) ändern den Premium-Status nie — weder der
+  // Kauf noch eine Erstattung. Gutschrift: siehe credits.ts.
+  if (isCreditProduct(event.product_id)) return null;
 
   const type = (event.type ?? '').toUpperCase();
   const exp = typeof event.expiration_at_ms === 'number' ? event.expiration_at_ms : null;

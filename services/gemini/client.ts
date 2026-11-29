@@ -66,7 +66,9 @@ export class GeminiDailyLimitError extends Error {
 
 /** Wird geworfen, wenn ein User sein monatliches KI-Anfragelimit erreicht hat. */
 export class GeminiMonthlyLimitError extends Error {
-  constructor(limit?: number | null) {
+  readonly tier: AiTier;
+
+  constructor(limit?: number | null, tier: AiTier = "free") {
     super(
       (limit != null
         ? `Du hast dein monatliches Limit von ${limit} KI-Anfragen erreicht. `
@@ -74,6 +76,30 @@ export class GeminiMonthlyLimitError extends Error {
         "Das Limit wird zu Monatsbeginn zurückgesetzt.",
     );
     this.name = "GeminiMonthlyLimitError";
+    this.tier = tier;
+  }
+}
+
+/**
+ * Kostenbremse (finance_settings.free_budget_usd): Das Monatsbudget für
+ * kostenlose KI-Nutzung ist ausgeschöpft. Premium und gekaufte Pakete laufen
+ * weiter → Free-User sehen die Paywall.
+ */
+export class GeminiServiceBudgetError extends Error {
+  constructor() {
+    super(
+      "Die kostenlosen KI-Aktionen sind für diesen Monat ausgeschöpft. " +
+        "Mit Premium oder einem Paket geht es sofort weiter.",
+    );
+    this.name = "GeminiServiceBudgetError";
+  }
+}
+
+/** Harte Obergrenze für alle KI-Kosten erreicht (finance_settings.total_budget_usd). */
+export class GeminiServicePausedError extends Error {
+  constructor() {
+    super("Die KI-Funktionen sind vorübergehend pausiert. Bitte versuche es später erneut.");
+    this.name = "GeminiServicePausedError";
   }
 }
 
@@ -87,6 +113,9 @@ export class GeminiCostLimitError extends Error {
     this.name = "GeminiCostLimitError";
   }
 }
+
+/** Stufe aus ai_quota_status (profiles.is_premium / profiles.ai_tier). */
+export type AiTier = "free" | "friends" | "premium";
 
 /** Kontingent-Gruppen aus public.ai_group_limits. */
 export type AiQuotaGroup = "scan" | "training_plan" | "meal_plan";
@@ -108,13 +137,13 @@ const QUOTA_GROUP_LABELS: Record<AiQuotaGroup, { singular: string; plural: strin
 export class GeminiFeatureLimitError extends Error {
   readonly group: AiQuotaGroup | null;
   readonly limit: number | null;
-  readonly tier: "free" | "premium";
+  readonly tier: AiTier;
   readonly period: "day" | "month";
 
   constructor(opts: {
     group?: AiQuotaGroup | null;
     limit?: number | null;
-    tier?: "free" | "premium";
+    tier?: AiTier;
     period: "day" | "month";
   }) {
     const group = opts.group ?? null;
@@ -165,6 +194,8 @@ export type AiFeature =
   | "training_plan"
   | "exercise_detail"
   | "meal_plan"
+  /** Einzelne Mahlzeit im Speiseplan tauschen — zählt nicht als KI-Aktion. */
+  | "meal_swap"
   | "unknown";
 
 interface ProxyErrorBody {
@@ -173,7 +204,7 @@ interface ProxyErrorBody {
   quota?: {
     daily_limit?: number | null;
     monthly_limit?: number | null;
-    tier?: "free" | "premium";
+    tier?: AiTier;
     feature_group?: AiQuotaGroup | null;
     feature_daily_limit?: number | null;
     feature_monthly_limit?: number | null;
@@ -185,7 +216,11 @@ function toLimitError(body: ProxyErrorBody): Error | null {
     case "daily_limit":
       return new GeminiDailyLimitError(body.quota?.daily_limit ?? DEFAULT_DAILY_REQUEST_LIMIT);
     case "monthly_limit":
-      return new GeminiMonthlyLimitError(body.quota?.monthly_limit);
+      return new GeminiMonthlyLimitError(body.quota?.monthly_limit, body.quota?.tier);
+    case "service_budget":
+      return new GeminiServiceBudgetError();
+    case "global_budget":
+      return new GeminiServicePausedError();
     case "monthly_cost_cap":
       return new GeminiCostLimitError();
     case "feature_daily_limit":

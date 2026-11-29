@@ -53,6 +53,8 @@ const LIMIT_MESSAGES: Record<string, string> = {
   monthly_cost_cap: 'Monatliches KI-Kostenlimit erreicht.',
   feature_daily_limit: 'Tageskontingent für diese Funktion erreicht.',
   feature_monthly_limit: 'Monatskontingent für diese Funktion erreicht.',
+  service_budget: 'Die kostenlosen KI-Aktionen sind für diesen Monat ausgeschöpft. Mit Premium oder einem Paket geht es sofort weiter.',
+  global_budget: 'Die KI-Funktionen sind vorübergehend pausiert. Bitte versuche es später erneut.',
 };
 
 Deno.serve(async (req) => {
@@ -130,6 +132,7 @@ Deno.serve(async (req) => {
       total_tokens: usage?.totalTokenCount ?? null,
       error_message: errorMessage,
       cost_usd: estimateCostUsd(usage),
+      paid_by: typeof quota.paid_by === 'string' ? quota.paid_by : null,
     });
 
   try {
@@ -152,6 +155,15 @@ Deno.serve(async (req) => {
 
     const { error: logErr } = await log('success', null);
     if (logErr) console.error('[ai-proxy] ai_logs-Insert fehlgeschlagen:', logErr);
+
+    // Gratis-Kontingent aufgebraucht → ein Guthaben (gekauft oder Bonus) abbuchen.
+    if (quota.use_credit === true && typeof quota.credit_group === 'string') {
+      const { error: creditErr } = await admin.rpc('ai_consume_credit', {
+        p_user_id: user.id,
+        p_group: quota.credit_group,
+      });
+      if (creditErr) console.error('[ai-proxy] Guthaben-Abbuchung fehlgeschlagen:', creditErr);
+    }
 
     return json({ ok: true, text, usage });
   } catch (err) {
