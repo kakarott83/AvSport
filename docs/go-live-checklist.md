@@ -1,6 +1,6 @@
 # Go-Live-Checkliste AvoraSport
 
-Stand: 18.11.2026 (gegen die Live-Datenbank und die EAS-/Supabase-Konfiguration
+Stand: 18.11.2026, Rechtliches am 29.11.2026 aktualisiert (gegen die Live-Datenbank und die EAS-/Supabase-Konfiguration
 geprüft, nicht geschätzt). 🔴 = blockiert den Release, 🟡 = sollte vorher
 erledigt sein, ⚪ = empfohlen.
 
@@ -100,19 +100,27 @@ erledigt sein, ⚪ = empfohlen.
 
 ## 5. Rechtliches
 
-- [x] **Datenschutzerklärung erstellt** – in der App unter „Rechtliches"
-  (`lib/i18n/translations/legal.ts`, Abschnitt `privacy`, DE + EN) und als
-  öffentliche Fassung `docs/datenschutz.html` für die Store-URL. Beide Fassungen
-  müssen inhaltlich gleich bleiben.
-- [ ] 🔴 **Impressum ausfüllen** – Platzhalter `[Name des Anbieters]`,
-  `[kontakt@example.com]` usw. in `lib/i18n/translations/legal.ts` (DE + EN)
-  **und** in `docs/datenschutz.html` (Abschnitt „Verantwortlicher“, beide Sprachen).
-- [ ] 🔴 **`docs/datenschutz.html` hochladen** (Strato, z. B.
-  `https://milan-muc.de/avorasport/datenschutz.html`) und die URL in App Store
-  Connect und Play Console hinterlegen.
-- [ ] 🟡 **AGB- und Datenschutztexte anwaltlich prüfen lassen** – die
-  Datenschutzerklärung beschreibt die tatsächliche Verarbeitung, ist aber nicht
-  juristisch geprüft.
+Stand 29.11.2026 — Anbieter: Michael Lange (Einzelunternehmer, Kleinunternehmer
+§ 19 UStG, keine USt-ID), Pfeivestlstraße 5, 81243 München, support@milan-muc.de.
+Aufsicht: BayLDA. Mindestalter 16. Kein Datenschutzbeauftragter zum Start.
+
+- [x] **Impressum** ausgefüllt (App + Web), inkl. Hinweis zur
+  Verbraucherstreitbeilegung; zweiter Kontaktweg = Feedback-Formular in der App.
+- [x] **Datenschutzerklärung** ergänzt: Smartwatch (Garmin, Apple Watch/Wear OS als
+  Beta, Zugangsschlüssel nur als Hash), Strato auch für Auth-Mails, Garmin/Apple/
+  Google als Empfänger, BayLDA als Aufsichtsbehörde.
+- [x] **Nutzungsbedingungen**: Beta-Funktionen, anwendbares Recht; Abo-Abschnitt
+  verweist auf Apple-Standard-EULA bzw. Google-Play-Bedingungen.
+- [x] **Öffentlich** (Store-URLs), erzeugt aus `legal.ts` mit
+  `node scripts/build-legal-pages.js`, hochgeladen mit `scripts/deploy-legal.sh`:
+  - https://milan-muc.de/avorasport/impressum.html
+  - https://milan-muc.de/avorasport/datenschutz.html
+  - https://milan-muc.de/avorasport/nutzungsbedingungen.html
+- [ ] 🟡 **Anwaltliche Prüfung** von Datenschutz und Nutzungsbedingungen.
+- [ ] 🟡 **Datenschutzbeauftragter**: Art. 37 Abs. 1 lit. c DSGVO (umfangreiche
+  Verarbeitung von Gesundheitsdaten als Kerntätigkeit) — ab wachsender Nutzerzahl
+  bzw. beim Anwalts-Check klären.
+- [ ] ⚪ Garmin-App im Connect IQ Store: dort ebenfalls die Datenschutz-URL angeben.
 
 ## 6. Apple App Store
 

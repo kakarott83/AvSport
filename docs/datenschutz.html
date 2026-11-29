@@ -4,18 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Datenschutzerklärung – AvoraSport</title>
-<!--
-  Öffentliche Fassung der Datenschutzerklärung. Diese Seite wird als URL in
-  App Store Connect (App-Datenschutz) und in der Play Console (Datensicherheit)
-  hinterlegt und ist dort Pflicht.
-
-  Inhaltlich identisch mit dem Abschnitt "Datenschutzerklärung" in der App
-  (lib/i18n/translations/legal.ts) — Änderungen immer in beiden Dateien.
-
-  TODO(Betreiber): Die Platzhalter unter "Verantwortlicher" durch die echten
-  Angaben nach § 5 DDG ersetzen, dann per SFTP zu Strato hochladen, z. B. als
-  https://milan-muc.de/avorasport/datenschutz.html
--->
+<!-- Automatisch erzeugt von scripts/build-legal-pages.js aus lib/i18n/translations/legal.ts — nicht von Hand ändern. -->
 <style>
   :root { color-scheme: light dark; }
   body {
@@ -28,246 +17,103 @@
   .meta { color: #666; font-size: .9rem; margin-top: 0; }
   .box { background: #f5f5f7; border-radius: 10px; padding: 12px 16px; }
   ul { padding-left: 1.2em; }
-  footer { margin-top: 3em; border-top: 1px solid #ddd; padding-top: 1em; font-size: .9rem; color: #666; }
+  nav, footer { font-size: .9rem; color: #666; }
+  nav a { margin-right: 1em; }
+  footer { margin-top: 3em; border-top: 1px solid #ddd; padding-top: 1em; }
+  section + section { margin-top: 4em; border-top: 1px solid #ddd; padding-top: 1em; }
   a { color: #0a7ea4; }
   @media (prefers-color-scheme: dark) {
     body { color: #e8e8ea; background: #121212; }
     .box { background: #1e1e1e; }
-    footer { border-color: #2a2a2a; }
+    footer, section + section { border-color: #2a2a2a; }
   }
 </style>
 </head>
 <body>
+<nav>
+  <a href="https://milan-muc.de/avorasport/impressum.html">Impressum</a>
+  <a href="https://milan-muc.de/avorasport/datenschutz.html">Datenschutz</a>
+  <a href="https://milan-muc.de/avorasport/nutzungsbedingungen.html">Nutzungsbedingungen</a>
+</nav>
 
+<section lang="de">
 <h1>Datenschutzerklärung</h1>
-<p class="meta">AvoraSport · Stand: November 2026 · <a href="#en">English version below</a></p>
-
-<p>Diese Erklärung beschreibt, welche Daten AvoraSport verarbeitet, zu welchem Zweck
-und auf welcher Rechtsgrundlage.</p>
-
+<p class="meta">AvoraSport · <a href="#en">English version below</a></p>
+<p>Diese Erklärung beschreibt, welche Daten AvoraSport verarbeitet, zu welchem Zweck und auf welcher Rechtsgrundlage.</p>
 <h2>1. Verantwortlicher</h2>
-<div class="box">
-  <p>[Name des Anbieters]<br>
-  [Straße und Hausnummer]<br>
-  [PLZ und Ort]<br>
-  [Land]<br>
-  E-Mail: [kontakt@example.com]</p>
-</div>
-
+<div class="box"><p>Michael Lange<br>Pfeivestlstraße 5<br>81243 München<br>Deutschland</p><p>E-Mail: support@milan-muc.de<br>In der App: Profil → Feedback geben</p></div>
 <h2>2. Welche Daten verarbeitet werden</h2>
-<ul>
-  <li><strong>Konto:</strong> E-Mail-Adresse und Passwort (nur als Hashwert gespeichert).
-    Bei der Anmeldung über Apple oder Google erhalten wir von dort deine E-Mail- bzw.
-    Weiterleitungsadresse, kein Passwort.</li>
-  <li><strong>Profil und Ziele:</strong> Anzeigename, Geschlecht, Geburtsdatum, Größe,
-    Gewicht, Fitnesslevel, Aktivitätsniveau, Trainings-, Kalorien- und Wasserziele,
-    Erinnerungs-Einstellungen, Sprache, Premium-Status.</li>
-  <li><strong>Inhalte, die du erfasst:</strong> Trainingspläne und absolvierte Workouts,
-    Mahlzeiten mit Nährwerten, Wasseraufnahme, Körperwerte, Speisepläne, Zyklus-Einträge
-    und Ovulationstests, Reaktionen auf Tipps.</li>
-  <li><strong>Daten aus Apple Health bzw. Health Connect:</strong> Schritte,
-    Aktivitätskalorien und – nur wenn du es erlaubst – Perioden- und
-    Ovulationstest-Daten. Die App liest diese Daten nur, sie schreibt nichts zurück.
-    Importierte Werte werden in deinem Konto gespeichert.</li>
-  <li><strong>Fotos vom Essen:</strong> Das Bild wird zur Erkennung über unseren Server
-    an den KI-Dienst übertragen und dort nicht dauerhaft gespeichert. In deinem Konto
-    landet nur das Ergebnis (Bezeichnung und Nährwerte), nicht das Foto.</li>
-  <li><strong>Technische Daten:</strong> Zeitpunkte deiner Einträge, bei Feedback
-    zusätzlich App-Version und Plattform, sowie Protokolle zu KI-Anfragen (Modell,
-    Umfang, Kosten, Status) für Abrechnung, Limits und Missbrauchsvermeidung.</li>
-</ul>
-
+<p>Konto: E-Mail-Adresse und Passwort (nur als Hashwert gespeichert). Bei der Anmeldung über Apple oder Google erhalten wir von dort deine E-Mail- bzw. Weiterleitungsadresse, kein Passwort.</p>
+<p>Profil und Ziele: Anzeigename, Geschlecht, Geburtsdatum, Größe, Gewicht, Fitnesslevel, Aktivitätsniveau, Trainings-, Kalorien- und Wasserziele, Erinnerungs-Einstellungen, Sprache, Premium-Status.</p>
+<p>Inhalte, die du erfasst: Trainingspläne und absolvierte Workouts, Mahlzeiten mit Nährwerten, Wasseraufnahme, Körperwerte, Speisepläne, Zyklus-Einträge und Ovulationstests, Reaktionen auf Tipps.</p>
+<p>Daten aus Apple Health bzw. Health Connect: Schritte, Aktivitätskalorien und – nur wenn du es erlaubst – Perioden- und Ovulationstest-Daten. Die App liest diese Daten nur, sie schreibt nichts zurück. Importierte Werte werden in deinem Konto gespeichert.</p>
+<p>Fotos vom Essen: Das Bild wird zur Erkennung über unseren Server an den KI-Dienst übertragen und dort nicht dauerhaft gespeichert. In deinem Konto landet nur das Ergebnis (Bezeichnung und Nährwerte), nicht das Foto.</p>
+<p>Smartwatch (optional): Wählst du unter „Profil → Smartwatch“ eine Uhr, speichern wir die gewählte Marke. Mit Garmin, Apple Watch (Beta) und Wear OS (Beta) zeigt die Uhr deine Tageswerte und Trainingspläne an; Wasser-Einträge und Trainingssätze von der Uhr werden in deinem Konto gespeichert. Dafür erhält die Uhr einen zufälligen Zugangsschlüssel – wir speichern davon nur einen Hashwert sowie den Gerätenamen und den Zeitpunkt der letzten Verbindung. Garmin-Uhren übertragen die Daten über die App Garmin Connect auf deinem Handy, Apple Watch und Wear OS über die Systemdienste von Apple bzw. Google. Schritte zeigt die Garmin-Uhr direkt aus ihren eigenen Messwerten an.</p>
+<p>Technische Daten: Zeitpunkte deiner Einträge, bei Feedback zusätzlich App-Version und Plattform, sowie Protokolle zu KI-Anfragen (Modell, Umfang, Kosten, Status) für Abrechnung, Limits und Missbrauchsvermeidung.</p>
 <h2>3. Zwecke</h2>
-<p>Die Daten werden verarbeitet, um dein Konto zu führen, die Funktionen der App
-bereitzustellen (Trainings- und Speisepläne, Ernährungs- und Wasser-Tracking,
-Körperwerte, Zykluskalender, Erinnerungen, Tipps), KI-Inhalte zu erzeugen, das Abo zu
-prüfen, Support zu leisten sowie Sicherheit und Stabilität zu gewährleisten.</p>
-
+<p>Die Daten werden verarbeitet, um dein Konto zu führen, die Funktionen der App bereitzustellen (Trainings- und Speisepläne, Ernährungs- und Wasser-Tracking, Körperwerte, Zykluskalender, Erinnerungen, Tipps), KI-Inhalte zu erzeugen, das Abo zu prüfen, Support zu leisten sowie Sicherheit und Stabilität zu gewährleisten.</p>
 <h2>4. Rechtsgrundlagen</h2>
-<p>Art. 6 Abs. 1 lit. b DSGVO (Erfüllung des Nutzungsvertrags) für Konto und
-App-Funktionen; Art. 9 Abs. 2 lit. a DSGVO (ausdrückliche Einwilligung) für
-Gesundheits- und Zyklusdaten; Art. 6 Abs. 1 lit. a DSGVO (Einwilligung) für optionale
-Erinnerungen; Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse) für Sicherheit,
-Limits und Missbrauchsvermeidung.</p>
-
+<p>Art. 6 Abs. 1 lit. b DSGVO (Erfüllung des Nutzungsvertrags) für Konto und App-Funktionen; Art. 9 Abs. 2 lit. a DSGVO (ausdrückliche Einwilligung) für Gesundheits- und Zyklusdaten; Art. 6 Abs. 1 lit. a DSGVO (Einwilligung) für optionale Erinnerungen; Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse) für Sicherheit, Limits und Missbrauchsvermeidung.</p>
 <h2>5. Gesundheits- und Zyklusdaten</h2>
-<p>Zyklusdaten sowie Werte aus Apple Health bzw. Health Connect sind besondere
-Kategorien personenbezogener Daten. Sie werden nur verarbeitet, wenn du das
-Zyklus-Tracking oder den Health-Zugriff aktivierst – darin liegt deine ausdrückliche
-Einwilligung. Du kannst sie jederzeit widerrufen, indem du die Funktion im Profil
-ausschaltest, die Berechtigung in den Systemeinstellungen entziehst oder dein Konto
-löschst; der Widerruf wirkt für die Zukunft. Diese Daten werden nicht für Werbung
-genutzt und nicht verkauft.</p>
-
+<p>Zyklusdaten sowie Werte aus Apple Health bzw. Health Connect sind besondere Kategorien personenbezogener Daten. Sie werden nur verarbeitet, wenn du das Zyklus-Tracking oder den Health-Zugriff aktivierst – darin liegt deine ausdrückliche Einwilligung. Du kannst sie jederzeit widerrufen, indem du die Funktion im Profil ausschaltest, die Berechtigung in den Systemeinstellungen entziehst oder dein Konto löschst; der Widerruf wirkt für die Zukunft. Diese Daten werden nicht für Werbung genutzt und nicht verkauft.</p>
 <h2>6. KI-Funktionen</h2>
-<p>Foto-Erkennung, Trainings- und Speisepläne sowie Übungsbeschreibungen werden von der
-Gemini-API von Google erzeugt. Die Anfragen laufen über unsere eigene Serverfunktion;
-übertragen werden nur die für die Anfrage nötigen Angaben (z. B. Foto oder
-Beschreibung, Ziel, Fitnesslevel, Dauer) – nicht dein Name und nicht deine
-E-Mail-Adresse.</p>
-
+<p>Foto-Erkennung, Trainings- und Speisepläne sowie Übungsbeschreibungen werden von der Gemini-API von Google erzeugt. Die Anfragen laufen über unsere eigene Serverfunktion; übertragen werden nur die für die Anfrage nötigen Angaben (z. B. Foto oder Beschreibung, Ziel, Fitnesslevel, Dauer) – nicht dein Name und nicht deine E-Mail-Adresse.</p>
 <h2>7. Empfänger</h2>
-<ul>
-  <li><strong>Supabase</strong> – Hosting von Datenbank, Anmeldung und Serverfunktionen
-    (Serverstandort Irland, EU)</li>
-  <li><strong>Google</strong> – Gemini-API für die KI-Funktionen</li>
-  <li><strong>USDA FoodData Central</strong> – Suche in der Lebensmitteldatenbank
-    (übertragen wird nur der Suchbegriff)</li>
-  <li><strong>RevenueCat</strong> – Abwicklung und Prüfung der Abonnements</li>
-  <li><strong>Apple bzw. Google Play</strong> – Abrechnung des Abos; Zahlungsdaten
-    erhalten wir nicht</li>
-  <li><strong>Strato</strong> – Versand deiner Feedback-Nachricht an unser
-    Support-Postfach</li>
-</ul>
-
+<ul><li>Supabase – Hosting von Datenbank, Anmeldung und Serverfunktionen (Serverstandort Irland, EU)</li><li>Google – Gemini-API für die KI-Funktionen</li><li>USDA FoodData Central – Suche in der Lebensmitteldatenbank (übertragen wird nur der Suchbegriff)</li><li>RevenueCat – Abwicklung und Prüfung der Abonnements</li><li>Apple bzw. Google Play – Abrechnung des Abos; Zahlungsdaten erhalten wir nicht</li><li>Strato – Versand von E-Mails (Bestätigungscodes, Passwort zurücksetzen) und deiner Feedback-Nachricht an unser Support-Postfach</li><li>Garmin – Übertragung zwischen Garmin-Uhr und unserem Server über Garmin Connect (nur wenn du die Garmin-App nutzt)</li><li>Apple bzw. Google – Datenaustausch zwischen Handy und Smartwatch (nur wenn du Apple Watch bzw. Wear OS nutzt)</li></ul>
 <h2>8. Übermittlung in Drittländer</h2>
-<p>Datenbank und Anmeldung liegen in der EU (Irland). Google, RevenueCat und USDA
-FoodData Central sitzen in den USA; die Übermittlung erfolgt auf Grundlage von
-EU-Standardvertragsklauseln bzw. eines Angemessenheitsbeschlusses (EU-US Data Privacy
-Framework).</p>
-
+<p>Datenbank und Anmeldung liegen in der EU (Irland). Google, Apple, Garmin, RevenueCat und USDA FoodData Central haben ihren Sitz bzw. Server (auch) in den USA; die Übermittlung erfolgt auf Grundlage von EU-Standardvertragsklauseln bzw. eines Angemessenheitsbeschlusses (EU-US Data Privacy Framework).</p>
 <h2>9. Kein Tracking, keine Werbung</h2>
-<p>Die App enthält keine Werbe-, Analyse- oder Tracking-Bibliotheken und erstellt keine
-Profile zu Werbezwecken. Erinnerungen werden lokal auf deinem Gerät geplant – es gibt
-keine Push-Nachrichten von unseren Servern und keine Geräte-Push-Token.</p>
-
+<p>Die App enthält keine Werbe-, Analyse- oder Tracking-Bibliotheken und erstellt keine Profile zu Werbezwecken. Erinnerungen werden lokal auf deinem Gerät geplant – es gibt keine Push-Nachrichten von unseren Servern und keine Geräte-Push-Token.</p>
 <h2>10. Speicherdauer</h2>
-<p>Deine Inhalte bleiben gespeichert, solange dein Konto besteht. Mit der Löschung des
-Kontos werden Profil, Trainings-, Ernährungs-, Körper- und Zyklusdaten sowie
-Speisepläne gelöscht. Feedback-Nachrichten und Kosten-/Abrechnungsprotokolle bleiben
-ohne Bezug zu deinem Konto (anonymisiert) erhalten.</p>
-
+<p>Deine Inhalte bleiben gespeichert, solange dein Konto besteht. Mit der Löschung des Kontos werden Profil, Trainings-, Ernährungs-, Körper- und Zyklusdaten, Speisepläne sowie verknüpfte Uhren gelöscht. Entkoppelst du eine Uhr in der App, wird ihr Zugangsschlüssel sofort gelöscht. Feedback-Nachrichten und Kosten-/Abrechnungsprotokolle bleiben ohne Bezug zu deinem Konto (anonymisiert) erhalten.</p>
 <h2>11. Konto löschen</h2>
-<p>Du kannst dein Konto jederzeit selbst löschen: „Profil → Konto löschen“. Die Löschung
-erfolgt sofort und ist nicht rückholbar. Ein laufendes Abo musst du zusätzlich in den
-Abo-Einstellungen von Apple bzw. Google Play kündigen.</p>
-
+<p>Du kannst dein Konto jederzeit selbst löschen: „Profil → Konto löschen". Die Löschung erfolgt sofort und ist nicht rückholbar. Ein laufendes Abo musst du zusätzlich in den Abo-Einstellungen von Apple bzw. Google Play kündigen.</p>
 <h2>12. Deine Rechte</h2>
-<p>Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17),
-Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und
-Widerspruch (Art. 21 DSGVO) sowie das Recht, eine erteilte Einwilligung jederzeit zu
-widerrufen. Wende dich dazu an die oben genannte Adresse. Außerdem kannst du dich bei
-einer Datenschutz-Aufsichtsbehörde beschweren.</p>
-
+<p>Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21 DSGVO) sowie das Recht, eine erteilte Einwilligung jederzeit zu widerrufen. Wende dich dazu an die im Impressum genannte Adresse. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren – zuständig ist das Bayerische Landesamt für Datenschutzaufsicht (BayLDA), Promenade 18, 91522 Ansbach.</p>
 <h2>13. Alter</h2>
-<p>Die App ist für Personen ab 16 Jahren gedacht. Jüngere sollten sie nur mit
-Einwilligung der Erziehungsberechtigten nutzen.</p>
+<p>Die App ist für Personen ab 16 Jahren gedacht. Jüngere sollten sie nur mit Einwilligung der Erziehungsberechtigten nutzen.</p>
+<p class="meta">Stand: November 2026</p>
+</section>
 
-<hr>
-
-<h1 id="en">Privacy Policy</h1>
-<p class="meta">AvoraSport · As of: November 2026 · This English version is provided for
-convenience; in case of doubt the German version is binding.</p>
-
-<p>This policy describes which data AvoraSport processes, for what purpose and on what
-legal basis.</p>
-
+<section lang="en" id="en">
+<h1>Privacy policy</h1>
+<p class="meta">AvoraSport · This English version is provided for convenience. In case of doubt, the German version is legally binding.</p>
+<p>This policy describes which data AvoraSport processes, for what purpose and on what legal basis.</p>
 <h2>1. Controller</h2>
-<div class="box">
-  <p>[Provider name]<br>
-  [Street and number]<br>
-  [Postcode and city]<br>
-  [Country]<br>
-  Email: [kontakt@example.com]</p>
-</div>
-
+<div class="box"><p>Michael Lange<br>Pfeivestlstraße 5<br>81243 München<br>Germany</p><p>Email: support@milan-muc.de<br>In the app: Profile → Give feedback</p></div>
 <h2>2. Data we process</h2>
-<ul>
-  <li><strong>Account:</strong> email address and password (stored only as a hash). If
-    you sign in with Apple or Google, we receive your email or relay address from them –
-    never a password.</li>
-  <li><strong>Profile and goals:</strong> display name, gender, date of birth, height,
-    weight, fitness level, activity level, training, calorie and water goals, reminder
-    settings, language, premium status.</li>
-  <li><strong>Content you enter:</strong> training plans and completed workouts, meals
-    with nutrition values, water intake, body measurements, meal plans, cycle entries and
-    ovulation tests, reactions to tips.</li>
-  <li><strong>Data from Apple Health or Health Connect:</strong> steps, active calories
-    and – only if you allow it – period and ovulation test data. The app only reads this
-    data and never writes back. Imported values are stored in your account.</li>
-  <li><strong>Food photos:</strong> the image is sent through our server to the AI
-    service for recognition and is not stored there permanently. Only the result (name
-    and nutrition values) is saved in your account, not the photo.</li>
-  <li><strong>Technical data:</strong> timestamps of your entries, additionally app
-    version and platform when you send feedback, and logs of AI requests (model, size,
-    cost, status) for billing, limits and abuse prevention.</li>
-</ul>
-
+<p>Account: email address and password (stored only as a hash). If you sign in with Apple or Google, we receive your email or relay address from them – never a password.</p>
+<p>Profile and goals: display name, gender, date of birth, height, weight, fitness level, activity level, training, calorie and water goals, reminder settings, language, premium status.</p>
+<p>Content you enter: training plans and completed workouts, meals with nutrition values, water intake, body measurements, meal plans, cycle entries and ovulation tests, reactions to tips.</p>
+<p>Data from Apple Health or Health Connect: steps, active calories and – only if you allow it – period and ovulation test data. The app only reads this data and never writes back. Imported values are stored in your account.</p>
+<p>Food photos: the image is sent through our server to the AI service for recognition and is not stored there permanently. Only the result (name and nutrition values) is saved in your account, not the photo.</p>
+<p>Smartwatch (optional): if you pick a watch under “Profile → Smartwatch”, we store the chosen brand. With Garmin, Apple Watch (beta) and Wear OS (beta), the watch shows your daily values and training plans; water entries and training sets from the watch are saved to your account. For this the watch receives a random access key – we only store a hash of it, the device name and the time of the last connection. Garmin watches transfer data via the Garmin Connect app on your phone, Apple Watch and Wear OS via the system services of Apple or Google. The Garmin watch shows steps directly from its own measurements.</p>
+<p>Technical data: timestamps of your entries, additionally app version and platform when you send feedback, and logs of AI requests (model, size, cost, status) for billing, limits and abuse prevention.</p>
 <h2>3. Purposes</h2>
-<p>We process the data to run your account, provide the app’s features (training and meal
-plans, nutrition and water tracking, body measurements, cycle calendar, reminders, tips),
-generate AI content, verify your subscription, provide support and ensure security and
-stability.</p>
-
+<p>We process the data to run your account, provide the app’s features (training and meal plans, nutrition and water tracking, body measurements, cycle calendar, reminders, tips), generate AI content, verify your subscription, provide support and ensure security and stability.</p>
 <h2>4. Legal bases</h2>
-<p>Art. 6(1)(b) GDPR (performance of the contract) for your account and the app’s
-features; Art. 9(2)(a) GDPR (explicit consent) for health and cycle data; Art. 6(1)(a)
-GDPR (consent) for optional reminders; Art. 6(1)(f) GDPR (legitimate interest) for
-security, limits and abuse prevention.</p>
-
+<p>Art. 6(1)(b) GDPR (performance of the contract) for your account and the app’s features; Art. 9(2)(a) GDPR (explicit consent) for health and cycle data; Art. 6(1)(a) GDPR (consent) for optional reminders; Art. 6(1)(f) GDPR (legitimate interest) for security, limits and abuse prevention.</p>
 <h2>5. Health and cycle data</h2>
-<p>Cycle data and values from Apple Health or Health Connect are special categories of
-personal data. They are only processed if you enable cycle tracking or health access –
-this constitutes your explicit consent. You can withdraw it at any time by turning the
-feature off in your profile, revoking the permission in your system settings or deleting
-your account; withdrawal takes effect for the future. This data is never used for
-advertising and never sold.</p>
-
+<p>Cycle data and values from Apple Health or Health Connect are special categories of personal data. They are only processed if you enable cycle tracking or health access – this constitutes your explicit consent. You can withdraw it at any time by turning the feature off in your profile, revoking the permission in your system settings or deleting your account; withdrawal takes effect for the future. This data is never used for advertising and never sold.</p>
 <h2>6. AI features</h2>
-<p>Photo recognition, training and meal plans and exercise descriptions are generated by
-Google’s Gemini API. Requests run through our own server function; only the data needed
-for the request is transmitted (e.g. photo or description, goal, fitness level, duration)
-– not your name and not your email address.</p>
-
+<p>Photo recognition, training and meal plans and exercise descriptions are generated by Google’s Gemini API. Requests run through our own server function; only the data needed for the request is transmitted (e.g. photo or description, goal, fitness level, duration) – not your name and not your email address.</p>
 <h2>7. Recipients</h2>
-<ul>
-  <li><strong>Supabase</strong> – hosting of database, authentication and server
-    functions (servers in Ireland, EU)</li>
-  <li><strong>Google</strong> – Gemini API for the AI features</li>
-  <li><strong>USDA FoodData Central</strong> – food database search (only the search term
-    is transmitted)</li>
-  <li><strong>RevenueCat</strong> – processing and verification of subscriptions</li>
-  <li><strong>Apple or Google Play</strong> – subscription billing; we do not receive
-    payment data</li>
-  <li><strong>Strato</strong> – delivery of your feedback message to our support
-    mailbox</li>
-</ul>
-
+<ul><li>Supabase – hosting of database, authentication and server functions (servers in Ireland, EU)</li><li>Google – Gemini API for the AI features</li><li>USDA FoodData Central – food database search (only the search term is transmitted)</li><li>RevenueCat – processing and verification of subscriptions</li><li>Apple or Google Play – subscription billing; we do not receive payment data</li><li>Strato – sending emails (confirmation codes, password reset) and your feedback message to our support inbox</li><li>Garmin – transfer between your Garmin watch and our server via Garmin Connect (only if you use the Garmin app)</li><li>Apple or Google – data exchange between phone and smartwatch (only if you use Apple Watch or Wear OS)</li></ul>
 <h2>8. Transfers to third countries</h2>
-<p>Database and authentication are located in the EU (Ireland). Google, RevenueCat and
-USDA FoodData Central are based in the USA; transfers are based on EU standard
-contractual clauses or an adequacy decision (EU-US Data Privacy Framework).</p>
-
+<p>Database and authentication are located in the EU (Ireland). Google, Apple, Garmin, RevenueCat and USDA FoodData Central are based in (or also process data in) the USA; transfers are based on EU standard contractual clauses or an adequacy decision (EU-US Data Privacy Framework).</p>
 <h2>9. No tracking, no advertising</h2>
-<p>The app contains no advertising, analytics or tracking libraries and does not build
-profiles for advertising purposes. Reminders are scheduled locally on your device – there
-are no push messages from our servers and no device push tokens.</p>
-
+<p>The app contains no advertising, analytics or tracking libraries and does not build profiles for advertising purposes. Reminders are scheduled locally on your device – there are no push messages from our servers and no device push tokens.</p>
 <h2>10. Retention</h2>
-<p>Your content is stored as long as your account exists. When you delete your account,
-your profile, training, nutrition, body and cycle data and meal plans are deleted.
-Feedback messages and cost/billing logs are kept without any link to your account
-(anonymised).</p>
-
+<p>Your content is stored as long as your account exists. When you delete your account, your profile, training, nutrition, body and cycle data, meal plans and linked watches are deleted. If you unpair a watch in the app, its access key is deleted immediately. Feedback messages and cost/billing logs are kept without any link to your account (anonymised).</p>
 <h2>11. Deleting your account</h2>
-<p>You can delete your account yourself at any time: “Profile → Delete account”. Deletion
-happens immediately and cannot be undone. An active subscription must additionally be
-cancelled in your Apple or Google Play subscription settings.</p>
-
+<p>You can delete your account yourself at any time: “Profile → Delete account”. Deletion happens immediately and cannot be undone. An active subscription must additionally be cancelled in your Apple or Google Play subscription settings.</p>
 <h2>12. Your rights</h2>
-<p>You have the right of access (Art. 15), rectification (Art. 16), erasure (Art. 17),
-restriction of processing (Art. 18), data portability (Art. 20) and objection (Art. 21
-GDPR), as well as the right to withdraw consent at any time. Please contact the address
-given above. You may also lodge a complaint with a data protection supervisory
-authority.</p>
-
+<p>You have the right of access (Art. 15), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and objection (Art. 21 GDPR), as well as the right to withdraw consent at any time. Please contact the address given in the imprint. You may also lodge a complaint with a data protection supervisory authority – the competent authority is the Bavarian Data Protection Authority (BayLDA), Promenade 18, 91522 Ansbach, Germany.</p>
 <h2>13. Age</h2>
-<p>The app is intended for people aged 16 and over. Younger users should only use it with
-the consent of a parent or guardian.</p>
+<p>The app is intended for people aged 16 and over. Younger users should only use it with the consent of a parent or guardian.</p>
+<p class="meta">As of: November 2026</p>
+</section>
 
-<footer>
-AvoraSport · <a href="mailto:support@milan-muc.de">support@milan-muc.de</a>
-</footer>
-
+<footer>AvoraSport · Michael Lange · <a href="mailto:support@milan-muc.de">support@milan-muc.de</a></footer>
 </body>
 </html>
