@@ -12,7 +12,7 @@ set -euo pipefail
 SFTP_HOST="${ADMIN_SFTP_HOST:-5019726313.ssh.w2.strato.hosting}"
 REMOTE_DIR="htdocs/avorasport"
 LIVE_URL="https://milan-muc.de/avorasport"
-FILES="impressum.html datenschutz.html nutzungsbedingungen.html"
+FILES="${LEGAL_FILES:-impressum.html datenschutz.html nutzungsbedingungen.html konto-loeschen.html}"
 
 ROOT="$(git rev-parse --show-toplevel)"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

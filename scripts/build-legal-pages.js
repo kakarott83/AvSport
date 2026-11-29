@@ -66,6 +66,7 @@ function page({ file, titleDe, titleEn, de, en }) {
   <a href="${BASE}/impressum.html">Impressum</a>
   <a href="${BASE}/datenschutz.html">Datenschutz</a>
   <a href="${BASE}/nutzungsbedingungen.html">Nutzungsbedingungen</a>
+  <a href="${BASE}/konto-loeschen.html">Konto löschen</a>
 </nav>
 
 <section lang="de">
@@ -142,3 +143,27 @@ const terms = (L) => {
 page({ file: 'impressum.html', titleDe: legal.de.imprint.title, titleEn: legal.en.imprint.title, de: imprint(legal.de), en: imprint(legal.en) });
 page({ file: 'datenschutz.html', titleDe: legal.de.privacy.title, titleEn: legal.en.privacy.title, de: privacy(legal.de), en: privacy(legal.en) });
 page({ file: 'nutzungsbedingungen.html', titleDe: legal.de.terms.title, titleEn: legal.en.terms.title, de: terms(legal.de), en: terms(legal.en) });
+
+// ── Konto löschen (Pflicht-URL für Google Play → Datensicherheit) ────────────
+const deletion = (lang) => {
+  const P = legal[lang].privacy;
+  const de = lang === 'de';
+  return [
+    block(de
+      ? 'So löschst du dein AvoraSport-Konto und alle zugehörigen Daten.'
+      : 'How to delete your AvoraSport account and all associated data.'),
+    h2(de ? 'In der App (sofort)' : 'In the app (immediately)'),
+    block(de
+      ? ['• App öffnen und anmelden', '• Tab „Profil“ → ganz unten „Konto löschen“', '• Beide Rückfragen bestätigen'].join('\n')
+      : ['• Open the app and sign in', '• “Profile” tab → at the bottom “Delete account”', '• Confirm both prompts'].join('\n')),
+    h2(de ? 'Ohne App (per E-Mail)' : 'Without the app (by email)'),
+    block(de
+      ? 'Schreib von der E-Mail-Adresse deines Kontos an support@milan-muc.de mit dem Betreff „Konto löschen“. Wir löschen das Konto innerhalb von 30 Tagen und bestätigen dir das per E-Mail.'
+      : 'Write from your account email address to support@milan-muc.de with the subject “Delete account”. We delete the account within 30 days and confirm by email.'),
+    h2(de ? 'Was gelöscht wird' : 'What is deleted'),
+    block(P.deletion),
+    block(P.retention),
+  ].join('\n');
+};
+
+page({ file: 'konto-loeschen.html', titleDe: 'Konto löschen', titleEn: 'Delete account', de: deletion('de'), en: deletion('en') });
