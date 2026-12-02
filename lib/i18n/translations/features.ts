@@ -10,6 +10,7 @@ export default defineMessages(
         'Tagesüberblick: Schritte, aktive Minuten, Kalorien und Protein von heute.',
         'Gewichtsverlauf mit Hinweisen, z. B. wenn ein Gewichtssprung auf einen Tag mit Alkohol fällt.',
         'Schnellzugriff: freies Training starten, Mahlzeit oder Körperwerte erfassen.',
+        'Schritte und Aktivitätskalorien aus Apple Health bzw. Health Connect werden beim Öffnen der App geholt – oder sofort über den Sync-Knopf oben rechts.',
       ],
     },
     training: {
@@ -95,6 +96,7 @@ export default defineMessages(
         "Daily overview: today's steps, active minutes, calories and protein.",
         'Weight history with hints, e.g. when a weight jump falls on a day with alcohol.',
         'Quick access: start a free workout, log a meal or body stats.',
+        'Steps and active calories from Apple Health or Health Connect are fetched when you open the app – or right away with the sync button at the top right.',
       ],
     },
     training: {

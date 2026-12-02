@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 import {
+  AppState,
   Dimensions,
   Pressable,
   RefreshControl,
@@ -596,7 +597,10 @@ export default function HomeScreen() {
     HealthManager.init().then(ready => {
       setHmStatus(HealthManager.getStatus());
       setNativeReady(HealthManager.isNativeReady());
-      if (ready) syncHealthToSupabase();
+      if (ready) {
+        // Beim Öffnen der App Health-Daten holen und anzeigen, wann zuletzt.
+        void syncHealthToSupabase().then(() => setLastSynced(new Date()));
+      }
     });
   }, []);
 
@@ -862,6 +866,24 @@ export default function HomeScreen() {
     }
   }, [fetchDashboardData, refreshHealth, nativeReady]);
 
+  // Kommt die App aus dem Hintergrund zurück, Health-Daten und Dashboard still
+  // (ohne Lade-Spinner) neu holen — beim Kaltstart übernimmt das der Fokus-Effekt.
+  // Höchstens einmal pro Minute, damit schnelles Hin- und Herwechseln nichts flutet.
+  const lastForegroundSyncRef = useRef(0);
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active" || !nativeReady) return;
+      const now = Date.now();
+      if (now - lastForegroundSyncRef.current < 60_000) return;
+      lastForegroundSyncRef.current = now;
+      void syncHealthToSupabase()
+        .then(() => Promise.all([refreshHealth(), fetchDashboardData()]))
+        .then(() => setLastSynced(new Date()))
+        .catch(() => {});
+    });
+    return () => sub.remove();
+  }, [fetchDashboardData, refreshHealth, nativeReady]);
+
   async function handleLogout() {
     await clearCredentials();
     await supabase.auth.signOut();
@@ -976,25 +998,29 @@ export default function HomeScreen() {
             </Text>
             <Text style={styles.appName}>AvoraSport</Text>
             {lastSynced && (
-              <Text style={styles.syncText}>{t("home.lastSynced")}</Text>
+              <Text style={styles.syncText}>
+                {t("home.syncedAt", {
+                  time: lastSynced.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" }),
+                })}
+              </Text>
             )}
           </View>
           <View style={styles.headerActions}>
-            {/* DEV-only: tap to fire a new mock sync and watch all rings animate */}
-            {__DEV__ && (
-              <TouchableOpacity
-                style={[styles.iconBtn, styles.devSyncBtn]}
-                onPress={handleManualSync}
-                disabled={isSyncing || !nativeReady}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <MaterialIcons
-                  name={isSyncing ? "hourglass-top" : "refresh"}
-                  size={18}
-                  color="#FF9100"
-                />
-              </TouchableOpacity>
-            )}
+            {/* Sync: Apple Health / Health Connect neu abfragen + Dashboard neu laden */}
+            <TouchableOpacity
+              style={[styles.iconBtn, styles.syncBtn, isSyncing && { opacity: 0.6 }]}
+              onPress={handleManualSync}
+              disabled={isSyncing}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={t("home.syncNow")}
+            >
+              <MaterialIcons
+                name={isSyncing ? "hourglass-top" : "sync"}
+                size={20}
+                color={COLOR_CALORIES}
+              />
+            </TouchableOpacity>
             <TouchableOpacity
               style={styles.iconBtn}
               onPress={handleLogout}
@@ -1620,7 +1646,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  devSyncBtn: { borderColor: "#FF910055" },
+  syncBtn: { borderColor: "#00E5FF55" },
   greeting: { fontSize: 22, fontWeight: "800", color: "#fff" },
   appName: {
     fontSize: 12,
