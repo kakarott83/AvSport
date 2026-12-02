@@ -31,6 +31,7 @@ import { CalorieBreakdownModal } from "@/components/CalorieBreakdownModal";
 import { FoodScanner } from "@/components/FoodScanner";
 import { TipDetailModal } from "@/components/TipDetailModal";
 import PremiumHintCard from "@/components/PremiumHintCard";
+import { weightChartScale, weightChartSpacing, weightLabelStep } from "@/lib/weightChart";
 import { TipOfTheDayCard } from "@/components/TipOfTheDayCard";
 import { Toast } from "@/components/Toast";
 import { useCalorieGoal } from "@/hooks/useCalorieGoal";
@@ -72,6 +73,10 @@ type WeightTagInfo = { period: boolean; alcohol: boolean };
 const CHART_W = Dimensions.get("window").width - 88;
 const CHART_H = 90; // LineChart height prop
 const YAXIS_W = 35; // gifted-charts default yAxisLabelWidth
+const CHART_PAD = 12; // initialSpacing = endSpacing
+const CHART_SECTIONS = 3;
+/** So viele der neuesten Gewichtswerte zeigt das Dashboard. */
+const WEIGHT_POINTS = 20;
 
 const RING_SIZE = 168;
 const R_OUT = 76;
@@ -151,7 +156,8 @@ function toChartData(
   entries: WeightEntry[],
   tagMap: Map<string, WeightTagInfo>,
 ) {
-  const step = entries.length > 8 ? Math.ceil(entries.length / 6) : 1;
+  const step = weightLabelStep(entries.length);
+  const last = entries.length - 1;
   return entries.map((e, i) => {
     const date = e.measured_at.slice(0, 10);
     const info = tagMap.get(date);
@@ -166,7 +172,12 @@ function toChartData(
     }
     return {
       value: e.value,
-      label: i % step === 0 ? isoToLabel(e.measured_at) : "",
+      // Erster und letzter Punkt immer beschriftet, dazwischen jeder `step`-te
+      // (aber nicht direkt vor dem letzten, sonst überlappen die Datumsangaben).
+      label:
+        i === last || (i % step === 0 && last - i >= Math.ceil(step / 2))
+          ? isoToLabel(e.measured_at)
+          : "",
       dataPointText: "",
       dataPointColor,
       dataPointRadius,
@@ -184,11 +195,11 @@ function buildChartStrips(
   tagMap: Map<string, WeightTagInfo>,
 ): { left: number; width: number; color: string }[] {
   if (entries.length < 2) return [];
-  const spacing = (CHART_W - 24) / (entries.length - 1);
+  const spacing = weightChartSpacing(entries.length, CHART_W, CHART_PAD);
   return entries.flatMap((e, i) => {
     const info = tagMap.get(e.measured_at.slice(0, 10));
     if (!info?.period && !info?.alcohol) return [];
-    const cx = 12 + i * spacing;
+    const cx = CHART_PAD + i * spacing;
     const left = Math.max(0, cx - spacing / 2);
     const right = Math.min(CHART_W, cx + spacing / 2);
     return [
@@ -680,8 +691,11 @@ export default function HomeScreen() {
           .select("value, measured_at")
           .eq("user_id", user.id)
           .eq("region", "Gewicht")
-          .order("measured_at", { ascending: true })
-          .limit(14),
+          // Die NEUESTEN Werte laden (absteigend + Limit), unten wieder
+          // chronologisch sortiert. Aufsteigend + Limit lieferte die ältesten
+          // 14 Einträge — neue Messungen fehlten dann im Diagramm.
+          .order("measured_at", { ascending: false })
+          .limit(WEIGHT_POINTS),
         supabase
           .from("workout_plans")
           .select("id, title, scheduled_days")
@@ -741,7 +755,7 @@ export default function HomeScreen() {
       if (prof) setProteinGoal(pg);
 
       const logRows: DailyLogRow[] = (dailyLogsRes.data ?? []) as DailyLogRow[];
-      const entries: WeightEntry[] = weightRes.data ?? [];
+      const entries: WeightEntry[] = [...(weightRes.data ?? [])].reverse();
       setWeightData(entries);
 
       const tMap = new Map<string, WeightTagInfo>();
@@ -871,7 +885,7 @@ export default function HomeScreen() {
     [currentGoal, todayKcal, proteinGoal, todayProtein, healthProtein, displayKcal],
   );
 
-  const { chartData, latestWeight, hasTaggedPoints, chartStrips } = useMemo(
+  const { chartData, latestWeight, hasTaggedPoints, chartStrips, chartScale, chartSpacing } = useMemo(
     () => ({
       chartData: toChartData(weightData, weightTagMap),
       latestWeight:
@@ -881,6 +895,8 @@ export default function HomeScreen() {
         return info?.period || info?.alcohol;
       }),
       chartStrips: buildChartStrips(weightData, weightTagMap),
+      chartScale: weightChartScale(weightData.map((e) => e.value), CHART_SECTIONS),
+      chartSpacing: weightChartSpacing(weightData.length, CHART_W, CHART_PAD),
     }),
     [weightData, weightTagMap, language],
   );
@@ -1295,9 +1311,14 @@ export default function HomeScreen() {
                     xAxisColor="#2a2a2a"
                     yAxisTextStyle={{ color: "#555", fontSize: 9 }}
                     xAxisLabelTextStyle={{ color: "#666", fontSize: 9 }}
-                    initialSpacing={12}
-                    endSpacing={12}
-                    noOfSections={3}
+                    initialSpacing={CHART_PAD}
+                    endSpacing={CHART_PAD}
+                    spacing={chartSpacing}
+                    disableScroll
+                    noOfSections={CHART_SECTIONS}
+                    yAxisOffset={chartScale.yAxisOffset}
+                    stepValue={chartScale.stepValue}
+                    maxValue={chartScale.maxValue}
                     backgroundColor="transparent"
                     isAnimated
                     animationDuration={900}
