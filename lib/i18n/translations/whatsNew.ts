@@ -10,6 +10,12 @@ export default defineMessages(
     subtitle: 'Das hat sich mit diesem Update geändert:',
     button: "Los geht's",
     releases: {
+      r2026_12_02: {
+        weightChart: {
+          title: 'Gewichtsverlauf repariert',
+          text: 'Das Diagramm auf dem Dashboard zeigt jetzt immer deine neuesten Messungen und passt vollständig in die Karte.',
+        },
+      },
       r2026_11_30: {
         aiActions: {
           title: '10 KI-Aktionen pro Monat gratis',
@@ -107,6 +113,12 @@ export default defineMessages(
     subtitle: 'This update brings:',
     button: "Let's go",
     releases: {
+      r2026_12_02: {
+        weightChart: {
+          title: 'Weight chart fixed',
+          text: 'The dashboard chart now always shows your latest measurements and fits completely inside the card.',
+        },
+      },
       r2026_11_30: {
         aiActions: {
           title: '10 free AI actions per month',
