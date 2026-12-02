@@ -20,6 +20,11 @@ class AvoraApp extends Application.AppBase {
         }
     }
 
+    // App wird beendet (z. B. Zurück auf dem Startbildschirm): laufendes Training sichern.
+    function onStop(state as Dictionary?) as Void {
+        finishWorkoutRecording(true);
+    }
+
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         seedDemo(); // nur im Simulator-Build (demo.jungle), sonst leer
         var view = new HomeView();

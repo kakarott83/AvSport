@@ -1,3 +1,6 @@
+import Toybox.Activity;
+import Toybox.ActivityRecording;
+import Toybox.Attention;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Sensor;
@@ -10,6 +13,40 @@ import Toybox.WatchUi;
 //  - Zirkel: je Runde ein Satz pro Übung, Pause zwischen Übungen bzw. Runden
 //  - Zeit-Übungen (duration > 0): Tippen startet den Countdown, am Ende automatisch erledigt
 // Jeder Satz wird über watch-api in exercise_logs gespeichert (inkl. kcal-Schätzung).
+//
+// Das Training läuft als Aktivitäts-Aufzeichnung (ActivityRecording, Krafttraining):
+// So bleibt die App aktiv, wenn das Display ausgeht, Puls/kcal landen zusätzlich in
+// Garmin Connect, und jeder Satz ist eine Runde. Beim Beenden wird gespeichert, ohne
+// einen einzigen erledigten Satz verworfen.
+
+// Laufende Aufzeichnung — auch für AvoraApp.onStop(), falls die App beendet wird.
+// (:background), weil AvoraApp auch im Hintergrund-Dienst geladen wird und onStop
+// dort ebenfalls aufgerufen wird (dann ist keine Aufzeichnung aktiv).
+(:background)
+var gWorkoutSession as ActivityRecording.Session? = null;
+
+// Aufzeichnung beenden: speichern, wenn mindestens ein Satz erledigt ist, sonst verwerfen.
+(:background)
+function finishWorkoutRecording(save as Boolean) as Void {
+    var session = gWorkoutSession;
+    gWorkoutSession = null;
+    if (session == null) {
+        return;
+    }
+    try {
+        if (session.isRecording()) {
+            session.stop();
+        }
+        if (save) {
+            session.save();
+        } else {
+            session.discard();
+        }
+    } catch (e) {
+        System.println("Aufzeichnung beenden fehlgeschlagen: " + e.getErrorMessage());
+    }
+}
+
 class WorkoutView extends WatchUi.View {
 
     enum Phase { LOADING, READY, TIMED, REST, DONE, ERROR }
@@ -90,7 +127,43 @@ class WorkoutView extends WatchUi.View {
         mStart = System.getTimer();
         mLastLog = mStart;
         mPhase = READY;
+        startRecording();
         WatchUi.requestUpdate();
+    }
+
+    function startRecording() as Void {
+        if (gWorkoutSession != null || !(Toybox has :ActivityRecording)) {
+            return;
+        }
+        try {
+            var name = mTitle.length() > 15 ? mTitle.substring(0, 15) : mTitle;
+            var session = ActivityRecording.createSession({
+                :name => name.length() > 0 ? name : "AvoraSport",
+                :sport => Activity.SPORT_TRAINING,
+                :subSport => Activity.SUB_SPORT_STRENGTH_TRAINING
+            });
+            session.start();
+            gWorkoutSession = session;
+        } catch (e) {
+            // Ohne Aufzeichnung läuft das Training trotzdem (z. B. im Simulator)
+            System.println("Aufzeichnung nicht möglich: " + e.getErrorMessage());
+        }
+    }
+
+    // Mindestens ein Satz erledigt? (Dann wird die Aufzeichnung gespeichert.)
+    function hasProgress() as Boolean {
+        return mLastLog > mStart;
+    }
+
+    // Display kurz einschalten, damit Pausenende/Countdown sichtbar ist.
+    function wakeDisplay() as Void {
+        if (Attention has :backlight) {
+            try {
+                Attention.backlight(true);
+            } catch (e) {
+                // AMOLED-Schutz: zu häufiges Einschalten wird abgelehnt — unkritisch
+            }
+        }
     }
 
     // ── Ablauf ─────────────────────────────────────────────────────────────────
@@ -141,6 +214,12 @@ class WorkoutView extends WatchUi.View {
         });
         mLastLog = now;
         Ui.vibrate(120);
+        if (gWorkoutSession != null) {
+            try {
+                (gWorkoutSession as ActivityRecording.Session).addLap(); // jeder Satz = eine Runde in Garmin Connect
+            } catch (e) {
+            }
+        }
 
         var count = mExercises.size();
         if (mCircuit) {
@@ -152,7 +231,7 @@ class WorkoutView extends WatchUi.View {
                 mIdx = 0;
                 restOrReady(mRestRound);
             } else {
-                mPhase = DONE;
+                finish();
             }
         } else {
             var sets = Store.toNumber(ex["sets"]);
@@ -165,9 +244,14 @@ class WorkoutView extends WatchUi.View {
                 mSet = 1;
                 restOrReady(rest);
             } else {
-                mPhase = DONE;
+                finish();
             }
         }
+    }
+
+    function finish() as Void {
+        mPhase = DONE;
+        finishWorkoutRecording(true);
     }
 
     function restOrReady(seconds as Number) as Void {
@@ -182,6 +266,7 @@ class WorkoutView extends WatchUi.View {
     function onTick() as Void {
         if ((mPhase == REST || mPhase == TIMED) && System.getTimer() >= mPhaseEnd) {
             Ui.vibrate(400);
+            wakeDisplay();
             if (mPhase == TIMED) {
                 completeSet();
             } else {
@@ -379,7 +464,7 @@ class WorkoutDelegate extends PageDelegate {
         }
         WatchUi.pushView(
             new WatchUi.Confirmation(WatchUi.loadResource(Rez.Strings.EndWorkout) as String),
-            new EndWorkoutDelegate(),
+            new EndWorkoutDelegate(mView),
             WatchUi.SLIDE_UP
         );
         return true;
@@ -388,12 +473,16 @@ class WorkoutDelegate extends PageDelegate {
 
 class EndWorkoutDelegate extends WatchUi.ConfirmationDelegate {
 
-    function initialize() {
+    var mView as WorkoutView;
+
+    function initialize(view as WorkoutView) {
         ConfirmationDelegate.initialize();
+        mView = view;
     }
 
     function onResponse(response as WatchUi.Confirm) as Boolean {
         if (response == WatchUi.CONFIRM_YES) {
+            finishWorkoutRecording(mView.hasProgress());
             // Confirmation schließt sich selbst; danach das Training verlassen
             WatchUi.popView(WatchUi.SLIDE_RIGHT);
         }

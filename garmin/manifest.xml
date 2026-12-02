@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  AvoraSport für Garmin (Connect IQ). Widget mit Glance: kcal + Wasser des Tages,
-  Wasser per Tastendruck eintragen. Daten kommen über supabase/functions/watch-api.
+  AvoraSport für Garmin (Connect IQ). Geräte-App mit Glance („Super App“): Tageswerte,
+  Wasser, Trainingspläne. Daten kommen über supabase/functions/watch-api.
+  Bewusst kein Widget mehr: Widgets beendet die Uhr bei Inaktivität (Display aus) —
+  das brach laufende Trainings ab. Das Training wird als Aktivität aufgezeichnet (Fit).
   Die App-ID nie ändern — sonst ist es für den Connect IQ Store eine neue App.
 -->
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
-    <iq:application id="0714fc6fd1c54e20adb8d8b166f05c80" type="widget" name="@Strings.AppName"
+    <iq:application id="0714fc6fd1c54e20adb8d8b166f05c80" type="watch-app" name="@Strings.AppName"
         entry="AvoraApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.2.0" version="1.0.0">
         <iq:products>
             <iq:product id="venu2"/>
@@ -17,6 +19,7 @@
             <iq:uses-permission id="Communications"/>
             <iq:uses-permission id="Background"/>
             <iq:uses-permission id="Sensor"/>
+            <iq:uses-permission id="Fit"/>
         </iq:permissions>
         <iq:languages>
             <iq:language>eng</iq:language>

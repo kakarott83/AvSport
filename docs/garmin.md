@@ -1,6 +1,11 @@
 # Garmin-App (Connect IQ)
 
-Widget mit Glance für Garmin-Uhren (Venu 2 / 2S / 2 Plus, vívoactive 5):
+Geräte-App mit Glance („Super App“, seit 02.12.2026 statt Widget) für Garmin-Uhren
+(Venu 2 / 2S / 2 Plus, vívoactive 5). Grund für den Wechsel: Widgets beendet die Uhr
+bei Inaktivität — ging das Display aus, war das laufende Training weg. Das Training
+läuft jetzt als Aktivitäts-Aufzeichnung (Krafttraining, Permission `Fit`): jeder
+Satz ist eine Runde, beim Beenden wird gespeichert (ohne erledigten Satz verworfen)
+und erscheint auch in Garmin Connect.
 
 - **Startseite:** fünf Kreise (2-1-2) — kcal übrig (grün), Schritte der Uhr
   (orange), Protein (rot), Wasser (blau) und **Training** in der Mitte.
@@ -75,7 +80,12 @@ ausgeschlossen (`excludeAnnotations`). Für die Uhr mit `-r` (Release) bauen.
 
 Uhr per USB an den PC → im Explorer `Venu 2 → Internal Storage → GARMIN → APPS`
 → `avorasport-venu2.prg` hineinkopieren → Uhr trennen. AvoraSport erscheint in
-der Widget-Liste.
+der Glance-Liste und unter den Apps/Aktivitäten (oberer rechter Knopf).
+
+Garmin wendet auf Apps, die **aus der Glance-Liste** gestartet werden, eine
+Zeitbegrenzung an; aus der **Aktivitäten-Liste** gestartet nie. Ob die laufende
+Aufzeichnung die Begrenzung aus der Glance heraus aufhebt, ist auf der echten Uhr
+zu prüfen — im Zweifel Training über die Aktivitäten-Liste starten.
 
 ## Connect IQ Store
 
